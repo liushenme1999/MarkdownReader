@@ -25,6 +25,7 @@ import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.view.textclassifier.TextClassifier
 import android.text.method.ArrowKeyMovementMethod
@@ -1150,6 +1151,34 @@ internal data class FullScreenCodeViewportRestore(
  * 阅读器 TextView：参考 Legado 自管触摸选区、文字高亮和首尾句柄；
  * 保留 textIsSelectable 仅用于无障碍，触摸路径不与系统 Editor 混用。
  */
+/**
+ * 纵向滚动松手后是否启动惯性滑动（fling）。
+ *
+ * 规则：
+ * 1. 只在纵向滚动模式下有意义，且必须有可滚动范围；
+ * 2. 纵向速度必须超过 [minVelocityPx]（速度太小、只是慢慢拖到底就不滑）；
+ * 3. 手势必须以纵向为主（横滑翻页/加书签不触发）。
+ */
+internal fun shouldStartVerticalFling(
+    velocityY: Float,
+    velocityX: Float,
+    minVelocityPx: Int,
+    maxScroll: Int,
+): Boolean {
+    if (maxScroll <= 0) return false
+    if (kotlin.math.abs(velocityY) < minVelocityPx.coerceAtLeast(1)) return false
+    if (kotlin.math.abs(velocityY) <= kotlin.math.abs(velocityX)) return false
+    return true
+}
+
+/**
+ * 纵向惯性滑动的最小触发速度（dp/s）。
+ *
+ * 取 400dp/s：正常「甩一下」远高于它，而慢慢拖动再松手（约 200~600dp/s）不会继续滑，
+ * 符合「速度过小不触发」的预期，也避免阅读时误触发大段滑动。
+ */
+internal const val READER_MIN_FLING_VELOCITY_DP = 400f
+
 internal open class SafeReaderTextView(context: Context) : TextView(context) {
     var allowVerticalScroll: Boolean = true
     /** 正文是否按纯文本渲染；扩窗 stash 恢复时需与写入内容一致。 */
@@ -1394,6 +1423,21 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
     private var lastTouchX = 0f
     private var lastTouchY = 0f
     private var isVerticalScrollDrag = false
+    /** 纵向惯性滑动（fling）：Scroller 驱动 computeScroll 逐帧 scrollTo。 */
+    private val verticalFlingScroller = android.widget.OverScroller(context)
+    private var verticalFlingActive = false
+    private var lastFlingFrameUptimeMs = 0L
+    private var flingVelocityTracker: VelocityTracker? = null
+    /**
+     * 本次手势是否已进入纵向拖动。
+     *
+     * 手势层的 OnTouchListener 在 ACTION_UP 会先调 [endTouchGestureForConsumedEvent] 把
+     * [isVerticalScrollDrag] 复位，之后 `onTouchEvent` 再判就永远是 false，惯性滑动不会触发，
+     * 所以这里单独记一份，只在 DOWN 时清零。
+     */
+    private var verticalDragStartedThisGesture = false
+    private val minFlingVelocityPx =
+        (READER_MIN_FLING_VELOCITY_DP * resources.displayMetrics.density).toInt()
     /** 当前手势相对按下点的纵向位移（+ 手指下移=想看上文；- 手指上移=想看下文），用于扩窗方向门控。 */
     private var lastDragDy = 0f
     /** 本次触摸落在 Mermaid/图表 span 上，整段手势内禁止扩窗。 */
@@ -2821,6 +2865,7 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
         if (selectionActive) return
         allowReaderScrollSideEffects = true
         isVerticalScrollDrag = true
+        verticalDragStartedThisGesture = true
         cancelSelectionLongPress()
     }
 
@@ -3183,7 +3228,11 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
      */
     fun shouldSkipProgrammaticScrollCompensation(): Boolean {
         if (pointerDown || isVerticalScrollDrag) return true
-        return android.os.SystemClock.uptimeMillis() - lastInteractiveScrollUptimeMs < 160L
+        if (verticalFlingActive) return true
+        val now = android.os.SystemClock.uptimeMillis()
+        // 松手后的惯性窗口内也不要补偿：jank 时 fling 帧间隔可能 >160ms。
+        if (now - lastFlingFrameUptimeMs < 160L) return true
+        return now - lastInteractiveScrollUptimeMs < 160L
     }
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
@@ -3317,6 +3366,102 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
         }
         if (applyFullScreenCodeViewportRestore()) return
         maintainViewportCharAnchorAfterLayout(snapTextLen, snapChar, snapInLineOffset)
+    }
+
+    /** 手指按下时重建速度追踪；松手时用来判断是否达到惯性滑动阈值。 */
+    private fun trackFlingVelocity(event: MotionEvent) {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            // 新手势先停下上一次惯性，避免继续滑。
+            stopVerticalFling()
+            verticalDragStartedThisGesture = false
+            val tracker = flingVelocityTracker ?: VelocityTracker.obtain().also {
+                flingVelocityTracker = it
+            }
+            tracker.clear()
+            tracker.addMovement(event)
+            return
+        }
+        flingVelocityTracker?.addMovement(event)
+    }
+
+    /** 松手：纵向速度足够时启动惯性滑动；速度太小则不触发。 */
+    private fun maybeStartVerticalFling() {
+        if (!allowVerticalScroll) return
+        val tracker = flingVelocityTracker ?: return
+        tracker.computeCurrentVelocity(
+            1000,
+            ViewConfiguration.get(context).scaledMaximumFlingVelocity.toFloat(),
+        )
+        val velocityY = tracker.yVelocity
+        val velocityX = tracker.xVelocity
+        tracker.recycle()
+        flingVelocityTracker = null
+
+        val layout = layout ?: return
+        val innerHeight = (height - totalPaddingTop - totalPaddingBottom).coerceAtLeast(0)
+        val maxScroll = (layout.height + totalPaddingTop + totalPaddingBottom - height)
+            .coerceAtLeast(0)
+        if (innerHeight <= 0) return
+        if (!shouldStartVerticalFling(velocityY, velocityX, minFlingVelocityPx, maxScroll)) return
+
+        verticalFlingScroller.forceFinished(true)
+        verticalFlingScroller.fling(
+            0,
+            scrollY.coerceIn(0, maxScroll),
+            0,
+            (-velocityY).toInt(),
+            0,
+            0,
+            0,
+            maxScroll,
+        )
+        verticalFlingActive = true
+        lastFlingFrameUptimeMs = SystemClock.uptimeMillis()
+        removeCallbacks(verticalFlingRunnable)
+        postOnAnimation(verticalFlingRunnable)
+    }
+
+    private fun releaseFlingVelocityTracker() {
+        flingVelocityTracker?.recycle()
+        flingVelocityTracker = null
+    }
+
+    private fun stopVerticalFling() {
+        if (!verticalFlingActive) return
+        verticalFlingActive = false
+        removeCallbacks(verticalFlingRunnable)
+        verticalFlingScroller.forceFinished(true)
+    }
+
+    internal fun isVerticalFlingActive(): Boolean = verticalFlingActive
+
+    /**
+     * 惯性滑动逐帧驱动。
+     *
+     * 不用 `computeScroll()`：TextView 在 Compose 的 AndroidView 里，父容器不一定会回调
+     * `computeScroll()`，只 `postInvalidateOnAnimation()` 会出现「Scroller 在跑但视图不动」。
+     * 这里用 `postOnAnimation` 自己驱动，每帧读 Scroller 并 scrollTo。
+     */
+    private fun applyFlingScroll(y: Int) {
+        super.scrollTo(0, y)
+    }
+
+    private val verticalFlingRunnable = object : Runnable {
+        override fun run() {
+            if (!verticalFlingActive) return
+            if (verticalFlingScroller.computeScrollOffset()) {
+                applyFlingScroll(verticalFlingScroller.currY)
+                val now = SystemClock.uptimeMillis()
+                lastFlingFrameUptimeMs = now
+                lastInteractiveScrollUptimeMs = now
+                postOnAnimation(this)
+            } else {
+                verticalFlingActive = false
+                lastInteractiveScrollUptimeMs = SystemClock.uptimeMillis()
+                removeCallbacks(settleViewportAfterScrollRunnable)
+                postDelayed(settleViewportAfterScrollRunnable, 120L)
+            }
+        }
     }
 
     override fun scrollTo(x: Int, y: Int) {
@@ -4075,6 +4220,7 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        trackFlingVelocity(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(settleViewportAfterScrollRunnable)
@@ -4294,10 +4440,19 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
             }
             clearLockedSelectionGesture()
         }
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            releaseFlingVelocityTracker()
+        }
         if (event.actionMasked == MotionEvent.ACTION_UP) {
             // dismiss 会清掉 pending 标记，先记下本次是否区外轻点。
             val outsideTap = pendingOutsideTapDismiss
             dismissSelectionOnOutsideTapIfNeeded()
+            val wasVerticalDrag = isVerticalScrollDrag || verticalDragStartedThisGesture
+            if (wasVerticalDrag && !selectionActive && tableSelection == null) {
+                maybeStartVerticalFling()
+            }
+            verticalDragStartedThisGesture = false
+            releaseFlingVelocityTracker()
             isVerticalScrollDrag = false
             gestureOnDiagram = false
             gestureOnCodeBlock = false
