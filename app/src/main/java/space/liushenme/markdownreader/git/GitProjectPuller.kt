@@ -69,6 +69,8 @@ object GitProjectPuller {
                     .call()
 
                 val current = repo.resolve("HEAD")?.name.orEmpty()
+                // 反复拉取会在 .git 里留下不可达对象与旧分支引用，这里顺手回收。
+                runCatching { GitRepoCompactor.compact(git, trackBranch, onProgress) }
                 onProgress(GitProgress(GitProgress.Phase.DONE, percent = 100))
                 GitPullResult(
                     previousSha = previous,

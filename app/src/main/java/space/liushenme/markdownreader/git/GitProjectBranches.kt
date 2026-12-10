@@ -153,6 +153,8 @@ object GitProjectBranches {
                     .call()
 
                 val sha = repo.resolve("HEAD")?.name.orEmpty()
+                // 切换分支后清掉旧分支引用与不可达对象，避免历史分支长期占空间。
+                runCatching { GitRepoCompactor.compact(git, trackBranch, onProgress) }
                 onProgress(GitProgress(GitProgress.Phase.DONE, percent = 100))
                 GitCheckoutResult(branch = trackBranch, commitSha = sha)
             }

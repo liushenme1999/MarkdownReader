@@ -105,8 +105,6 @@ class GitProjectImporter @Inject constructor(
         project: GitProjectEntity,
         onProgress: (GitProgress) -> Unit = {},
     ): GitProjectEntity = withContext(Dispatchers.IO) {
-        val dir = project.localPath?.takeIf { it.isNotBlank() }?.let { java.io.File(it) }
-        if (dir != null && GitProjectStorage.isGitStripped(dir)) return@withContext project
         if (GitProjectStorage.hasValidRepo(project.localPath)) return@withContext project
         cloneIntoExisting(project, onProgress)
     }

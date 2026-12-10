@@ -80,12 +80,6 @@ class ProjectBrowserViewModel @Inject constructor(
             GitProjectRecentReadCount.DEFAULT,
         )
 
-    /** 项目体积：工作区 + .git。用于「清理 Git 数据」弹窗展示。 */
-    data class GitStorageSize(val totalBytes: Long, val gitBytes: Long)
-
-    private val _storageSize = MutableStateFlow<GitStorageSize?>(null)
-    val storageSize: StateFlow<GitStorageSize?> = _storageSize.asStateFlow()
-
     private val _pageBusy = MutableStateFlow(false)
     private val _pageProgress = MutableStateFlow<GitProgress?>(null)
     private val _pageBusyStatusRes = MutableStateFlow<Int?>(null)
@@ -169,10 +163,6 @@ class ProjectBrowserViewModel @Inject constructor(
     fun pull() {
         val p = _projectState.value ?: return
         if (remindIfGitBusy()) return
-        if (!GitProjectStorage.hasValidRepo(p.localPath)) {
-            toastChannel.trySend(appContext.getString(R.string.git_project_pull_no_git))
-            return
-        }
         if (!gitPullCoordinator.requestPull(p)) {
             toastChannel.trySend(appContext.getString(R.string.toast_git_project_busy))
         }
@@ -338,9 +328,7 @@ class ProjectBrowserViewModel @Inject constructor(
             }
             return
         }
-        val stripped = p.localPath?.takeIf { it.isNotBlank() }
-            ?.let { GitProjectStorage.isGitStripped(File(it)) } == true
-        if (stripped || GitProjectStorage.hasValidRepo(p.localPath)) {
+        if (GitProjectStorage.hasValidRepo(p.localPath)) {
             reloadTree(p)
             return
         }
@@ -353,65 +341,6 @@ class ProjectBrowserViewModel @Inject constructor(
         if (!_pageBusy.value && !gitPullCoordinator.isBusy(projectId)) return false
         toastChannel.trySend(appContext.getString(R.string.toast_git_project_busy))
         return true
-    }
-
-    private suspend fun refreshStorageSize(project: GitProjectEntity) {
-        val path = project.localPath ?: run {
-            _storageSize.value = null
-            return
-        }
-        val dir = File(path)
-        val size = withContext(Dispatchers.IO) {
-            GitStorageSize(
-                totalBytes = GitProjectStorage.directorySizeBytes(dir),
-                gitBytes = GitProjectStorage.gitDirSizeBytes(dir),
-            )
-        }
-        _storageSize.value = size
-    }
-
-    /** 清理版本库数据（.git），只保留文档；释放的字节数通过 toast 告知。 */
-    fun stripGitMetadata() {
-        val p = _projectState.value ?: return
-        val path = p.localPath
-        if (path.isNullOrBlank() || !GitProjectStorage.hasValidRepo(path)) {
-            toastChannel.trySend(appContext.getString(R.string.git_project_strip_none))
-            return
-        }
-        if (remindIfGitBusy()) return
-        viewModelScope.launch {
-            _pageBusy.value = true
-            try {
-                val freed = withContext(Dispatchers.IO) {
-                    GitProjectStorage.stripGitMetadata(File(path))
-                }
-                refreshStorageSize(p)
-                toastChannel.trySend(
-                    appContext.getString(
-                        R.string.git_project_strip_done,
-                        formatMb(freed),
-                    ),
-                )
-            } finally {
-                _pageBusy.value = false
-            }
-        }
-    }
-
-    fun formatStorageSize(bytes: Long): String = formatMb(bytes)
-
-    private fun formatMb(bytes: Long): String {
-        if (bytes <= 0L) return "0 KB"
-        val kb = bytes / 1024.0
-        if (kb < 1024.0) {
-            return String.format(java.util.Locale.US, "%.0f KB", kb)
-        }
-        val mb = kb / 1024.0
-        return if (mb >= 10) {
-            String.format(java.util.Locale.US, "%.0f MB", mb)
-        } else {
-            String.format(java.util.Locale.US, "%.1f MB", mb)
-        }
     }
 
     private suspend fun applyProjectState(project: GitProjectEntity) {
@@ -439,7 +368,6 @@ class ProjectBrowserViewModel @Inject constructor(
                 readingProgress = progressByPath[path] ?: 0f,
             )
         }
-        refreshStorageSize(latest)
     }
 
     private suspend fun reloadTree(project: GitProjectEntity) {

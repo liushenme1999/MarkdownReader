@@ -11,6 +11,8 @@ data class GitProgress(
         CLONING,
         FETCHING,
         UPDATING,
+        /** 拉取/切分支后清理旧分支引用与不可达对象 */
+        CLEANING,
         INDEXING,
         DONE,
         FAILED,
