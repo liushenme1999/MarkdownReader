@@ -2102,6 +2102,9 @@ fun ReaderScreen(
         onToc = { showToc = true },
         onBookmarks = { showBookmarks = true },
         onReadingSettings = { showReaderSettingsSheet = true },
+        onUserTouchDown = {
+            (readerTextView.value as? SafeReaderTextView)?.stopReaderFling()
+        },
     ) {
         ReaderContent(
             loadState = uiState.loadState,

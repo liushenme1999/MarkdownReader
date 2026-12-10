@@ -528,4 +528,13 @@
     <string name="about_crash_log_copied">已复制到剪贴板</string>
     <string name="about_crash_log_cd">查看崩溃日志</string>
     <string name="reader_html_toc">目录</string>
+    <string name="git_project_strip_git">清理 Git 数据（节省空间）</string>
+    <string name="git_project_strip_title">清理 Git 数据</string>
+    <string name="git_project_strip_message">当前项目占用 %1$s，其中 .git 目录约 %2$s。
+
+清理后只保留文档内容，可释放约 %2$s 空间；项目将无法再拉取更新，需要更新时重新导入即可。</string>
+    <string name="git_project_strip_done">已清理 Git 数据，释放 %1$s</string>
+    <string name="git_project_strip_none">本地 Git 数据已清理，无需重复操作</string>
+    <string name="git_project_strip_confirm">清理</string>
+    <string name="git_project_pull_no_git">本地 Git 数据已清理，无法拉取更新；如需更新请重新导入该项目</string>
 </resources>

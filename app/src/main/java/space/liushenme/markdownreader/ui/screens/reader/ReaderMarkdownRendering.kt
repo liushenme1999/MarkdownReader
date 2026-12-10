@@ -3435,6 +3435,11 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
 
     internal fun isVerticalFlingActive(): Boolean = verticalFlingActive
 
+    /** 供手势层/Compose 层调用：任何触摸都应立刻停住进行中的惯性滑动。 */
+    fun stopReaderFling() {
+        stopVerticalFling()
+    }
+
     /**
      * 惯性滑动逐帧驱动。
      *

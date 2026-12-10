@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -104,10 +105,12 @@ fun ProjectBrowserScreen(
     val busy by viewModel.busy.collectAsState()
     val progress by viewModel.progress.collectAsState()
     val busyStatusRes by viewModel.busyStatusRes.collectAsState()
+    val storageSize by viewModel.storageSize.collectAsState()
     val remoteBranches by viewModel.remoteBranches.collectAsState()
     val loadingBranches by viewModel.loadingBranches.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showStripGitConfirm by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showBranchDialog by remember { mutableStateOf(false) }
     var selectedBranch by remember { mutableStateOf<String?>(null) }
@@ -230,6 +233,21 @@ fun ProjectBrowserScreen(
                                         onClick = {
                                             showMoreMenu = false
                                             viewModel.pull()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.git_project_strip_git))
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.CleaningServices,
+                                                contentDescription = null,
+                                            )
+                                        },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            showStripGitConfirm = true
                                         },
                                     )
                                     DropdownMenuItem(
@@ -367,6 +385,40 @@ fun ProjectBrowserScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showStripGitConfirm) {
+        val size = storageSize
+        val totalText = size?.let { viewModel.formatStorageSize(it.totalBytes) } ?: "-"
+        val gitText = size?.let { viewModel.formatStorageSize(it.gitBytes) } ?: "-"
+        AlertDialog(
+            onDismissRequest = { showStripGitConfirm = false },
+            title = { Text(stringResource(R.string.git_project_strip_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.git_project_strip_message,
+                        totalText,
+                        gitText,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showStripGitConfirm = false
+                        viewModel.stripGitMetadata()
+                    },
+                ) {
+                    Text(stringResource(R.string.git_project_strip_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStripGitConfirm = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

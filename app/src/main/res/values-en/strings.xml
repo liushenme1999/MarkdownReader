@@ -512,4 +512,13 @@
     <string name="about_crash_log_cd">View crash log</string>
     <string name="reader_html_reload">Reload page</string>
     <string name="reader_html_toc">Contents</string>
+    <string name="git_project_strip_git">Clean up Git data (save space)</string>
+    <string name="git_project_strip_title">Clean up Git data</string>
+    <string name="git_project_strip_message">This project uses %1$s, of which the .git folder is about %2$s.
+
+Only the documents will be kept and about %2$s can be freed. The project can no longer be updated; re-import it when you need updates.</string>
+    <string name="git_project_strip_done">Git data cleaned, freed %1$s</string>
+    <string name="git_project_strip_none">Git data already cleaned</string>
+    <string name="git_project_strip_confirm">Clean</string>
+    <string name="git_project_pull_no_git">Git data was cleaned locally, so updates are unavailable. Re-import the project to update.</string>
 </resources>

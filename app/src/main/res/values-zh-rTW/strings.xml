@@ -512,4 +512,13 @@
     <string name="about_crash_log_cd">查看當機日誌</string>
     <string name="reader_html_reload">重新整理頁面</string>
     <string name="reader_html_toc">目錄</string>
+    <string name="git_project_strip_git">清理 Git 資料（節省空間）</string>
+    <string name="git_project_strip_title">清理 Git 資料</string>
+    <string name="git_project_strip_message">目前專案佔用 %1$s，其中 .git 目錄約 %2$s。
+
+清理後只保留文件內容，可釋放約 %2$s 空間；專案將無法再拉取更新，需要更新時重新匯入即可。</string>
+    <string name="git_project_strip_done">已清理 Git 資料，釋放 %1$s</string>
+    <string name="git_project_strip_none">本機 Git 資料已清理，無需重複操作</string>
+    <string name="git_project_strip_confirm">清理</string>
+    <string name="git_project_pull_no_git">本機 Git 資料已清理，無法拉取更新；如需更新請重新匯入此專案</string>
 </resources>

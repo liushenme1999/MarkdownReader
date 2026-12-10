@@ -1,6 +1,9 @@
 package space.liushenme.markdownreader.ui.screens.reader
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -79,11 +82,23 @@ internal fun ReaderContainer(
     onToc: () -> Unit,
     onBookmarks: () -> Unit,
     onReadingSettings: () -> Unit,
+    /** 阅读页任意位置按下时回调（用于打断惯性滑动，含顶栏/章节条等 Compose 区域）。 */
+    onUserTouchDown: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val pageSurfaceColor = codeBackgroundColor ?: if (isPdf) paperColor else Color.Transparent
     val showsPaperBackground = !isPdf && codeBackgroundColor == null
-    Box(Modifier.fillMaxSize()) {
+    val touchDownModifier = if (onUserTouchDown == null) {
+        Modifier
+    } else {
+        Modifier.pointerInput(onUserTouchDown) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                onUserTouchDown()
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().then(touchDownModifier)) {
         if (showsPaperBackground) {
             ReaderPaperBackground(
                 theme = theme,

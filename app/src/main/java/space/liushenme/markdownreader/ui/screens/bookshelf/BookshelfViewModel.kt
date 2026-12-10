@@ -260,6 +260,9 @@ class BookshelfViewModel @Inject constructor(
 
     private suspend fun checkOneRemoteUpdate(project: GitProjectEntity) {
         val parsed = GitHubRepoUrlParser.parse(project.remoteUrl) ?: return
+        // 已经清理过 Git 数据的项目无法拉取，不再检查更新，避免一直显示红点。
+        val localDir = project.localPath?.takeIf { it.isNotBlank() }?.let { java.io.File(it) }
+        if (localDir != null && GitProjectStorage.isGitStripped(localDir)) return
         val branch = project.defaultBranch.trim()
         if (branch.isEmpty()) return
         val remoteSha = run {
