@@ -101,8 +101,6 @@
     <string name="bookshelf_empty_subtitle">Supports Markdown, TXT, PDF, HTML, source code, and public GitHub projects</string>
     <string name="bookshelf_import">Import</string>
     <string name="bookshelf_import_cd">Import book</string>
-    <string name="bookshelf_continue_reading">Continue reading</string>
-    <string name="bookshelf_continue_progress">%1$d%% read</string>
     <string name="book_format_markdown">Markdown</string>
     <string name="book_format_text">Text</string>
     <string name="book_format_pdf">PDF</string>

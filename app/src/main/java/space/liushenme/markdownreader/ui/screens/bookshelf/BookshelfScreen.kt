@@ -220,12 +220,8 @@ fun BookshelfScreen(
     val shelfItems = remember(displayedBooks, displayedProjects) {
         mergeShelfItems(displayedBooks, displayedProjects)
     }
-    val continueReadingBook = remember(books) {
-        books
-            .asSequence()
-            .filter { it.lastReadTime != null && it.readingProgress > 0f }
-            .maxByOrNull { it.lastReadTime?.time ?: 0L }
-    }
+    // 不再单列「继续阅读」卡片：书架本身就按最后阅读时间排序，最近在读的书已在最顶部
+    //（置顶项会排在更前，属于用户显式选择）。Git 项目页的「继续阅读」仍保留。
     val gitUpdateByProjectId = remember(gitProjects) {
         gitProjects.associate { it.id to it.hasRemoteUpdate }
     }
@@ -622,18 +618,6 @@ fun BookshelfScreen(
                                         BookshelfGroupEmptyHint()
                                     }
                                 }
-                                if (!selectionMode && continueReadingBook != null) {
-                                    item(key = "continue_reading") {
-                                        ContinueReadingCard(
-                                            book = continueReadingBook,
-                                            onClick = {
-                                                navController.navigate(
-                                                    AppRoutes.reader(continueReadingBook.id),
-                                                )
-                                            },
-                                        )
-                                    }
-                                }
                                 if (!selectionMode) {
                                     items(
                                         items = localImportJobs,
@@ -718,21 +702,6 @@ fun BookshelfScreen(
                                         span = { GridItemSpan(maxLineSpan) },
                                     ) {
                                         BookshelfGroupEmptyHint()
-                                    }
-                                }
-                                if (!selectionMode && continueReadingBook != null) {
-                                    item(
-                                        key = "continue_reading",
-                                        span = { GridItemSpan(maxLineSpan) },
-                                    ) {
-                                        ContinueReadingCard(
-                                            book = continueReadingBook,
-                                            onClick = {
-                                                navController.navigate(
-                                                    AppRoutes.reader(continueReadingBook.id),
-                                                )
-                                            },
-                                        )
                                     }
                                 }
                                 if (!selectionMode) {

@@ -101,8 +101,6 @@
     <string name="bookshelf_empty_subtitle">支援 Markdown、TXT、PDF、HTML、原始碼檔，以及公開 GitHub 專案</string>
     <string name="bookshelf_import">匯入</string>
     <string name="bookshelf_import_cd">匯入書籍</string>
-    <string name="bookshelf_continue_reading">繼續閱讀</string>
-    <string name="bookshelf_continue_progress">已讀 %1$d%%</string>
     <string name="book_format_markdown">Markdown</string>
     <string name="book_format_text">文字</string>
     <string name="book_format_pdf">PDF</string>

@@ -107,8 +107,6 @@
     <string name="bookshelf_empty_title">书架空空如也</string>
     <string name="bookshelf_import">导入</string>
     <string name="bookshelf_import_cd">导入书籍</string>
-    <string name="bookshelf_continue_reading">继续阅读</string>
-    <string name="bookshelf_continue_progress">已读 %1$d%%</string>
     <string name="book_format_markdown">Markdown</string>
     <string name="book_format_text">文本</string>
     <string name="book_format_pdf">PDF</string>
