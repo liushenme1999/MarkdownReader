@@ -390,7 +390,7 @@
     <string name="profile_menu_backup_restore_subtitle">WebDAV remote backup and restore</string>
 
     <string name="backup_restore_title">Backup &amp; restore</string>
-    <string name="backup_restore_hint">The daily backup zip has library/progress/bookmarks only; missing bodies are also uploaded to books/{content-hash}.zip during backup so multi-device imports do not collide on local ids. Import/delete syncs bodies too. Use Backup / Restore book bodies when switching devices. The system backs up daily when connected (account required).</string>
+    <string name="backup_restore_hint">Backup uploads library/progress/bookmarks and fills in any missing book bodies in one go; Restore merges a backup and downloads missing bodies automatically. Switching devices only needs Backup then Restore. Automatic daily backup still runs when online (account required).</string>
     <string name="backup_webdav_section">WebDAV settings</string>
     <string name="backup_webdav_url">Server URL</string>
     <string name="backup_webdav_account">Account</string>
@@ -406,18 +406,9 @@
     <string name="backup_restoring">Restoring…</string>
     <string name="backup_actions_section">Backup &amp; restore</string>
     <string name="backup_action_backup">Backup</string>
-    <string name="backup_action_backup_summary">Upload library/progress/bookmarks metadata and fill missing book-body packages</string>
+    <string name="backup_action_backup_summary">Upload shelf/progress/bookmarks and fill in any missing book contents (existing ones are not re-uploaded)</string>
     <string name="backup_action_restore">Restore</string>
-    <string name="backup_action_restore_summary">Pick a WebDAV backup and merge-restore</string>
-    <string name="backup_content_section">Book bodies</string>
-    <string name="backup_action_content_backup">Backup book bodies</string>
-    <string name="backup_action_content_backup_summary">Upload all local book bodies to WebDAV books/{content-hash}.zip (not part of the daily backup zip)</string>
-    <string name="backup_action_content_restore">Restore book bodies</string>
-    <string name="backup_action_content_restore_summary">Download missing bodies by content hash for titles already on this shelf</string>
-    <string name="backup_toast_content_backup_success">Book-body backup done: %1$d ok, %2$d skipped, %3$d failed</string>
-    <string name="backup_toast_content_backup_failed">Book-body backup failed: %1$s</string>
-    <string name="backup_toast_content_restore_success">Book-body restore done: %1$d ok, %2$d skipped, %3$d failed</string>
-    <string name="backup_toast_content_restore_failed">Book-body restore failed: %1$s</string>
+    <string name="backup_action_restore_summary">Pick a WebDAV backup, merge it, and download missing book contents</string>
     <string name="backup_restore_pick_title">Choose a backup to restore</string>
     <string name="backup_password_show">Show</string>
     <string name="backup_password_hide">Hide</string>
@@ -512,4 +503,18 @@
     <string name="about_crash_log_cd">View crash log</string>
     <string name="reader_html_reload">Reload page</string>
     <string name="reader_html_toc">Contents</string>
+    <string name="backup_toast_backup_success_with_content">Backup complete: %1$s, added %2$d book contents</string>
+    <string name="backup_toast_backup_success_content_partial">Backup complete: %1$s, %2$d contents added, %3$d failed</string>
+    <string name="backup_toast_backup_success_content_failed">Backup complete: %1$s (content sync failed: %2$s)</string>
+    <string name="backup_toast_restore_success_with_content">Restore complete, downloaded %1$d book contents</string>
+    <string name="backup_toast_restore_success_content_partial">Restore complete, %1$d contents downloaded, %2$d failed</string>
+    <string name="backup_toast_restore_success_content_missing">Restore complete, but %1$d contents were not downloaded; they will retry when opened</string>
+    <string name="backup_missing_content_title">Some books still lack content</string>
+    <string name="backup_missing_content_message">Failed to download content for %1$d books. The source device may have backed up only metadata (older version), or the network dropped.
+
+Retry now? Contents will also retry automatically when you open the books.</string>
+    <string name="backup_missing_content_retry">Retry now</string>
+    <string name="backup_missing_content_later">Later</string>
+    <string name="backup_last_backup_at">Last backup: %1$s</string>
+    <string name="backup_last_backup_never">No backup yet</string>
 </resources>

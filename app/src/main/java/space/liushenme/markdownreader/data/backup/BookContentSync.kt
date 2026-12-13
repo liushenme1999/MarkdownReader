@@ -78,10 +78,13 @@ class BookContentSync @Inject constructor(
     }
 
     /**
-     * 手动备份全部本地正文到 WebDAV `books/`（覆盖已有远程包）。
-     * 不写入日常备份 zip。
+     * 手动备份本地正文到 WebDAV `books/`，不写入日常备份 zip。
+     *
+     * @param onlyMissing true 时只上传远程还没有的正文（备份按钮的默认行为，快且能补齐历史缺包）
      */
-    suspend fun backupAllBookContents(): Result<BookContentBatchResult> = withContext(Dispatchers.IO) {
+    suspend fun backupAllBookContents(
+        onlyMissing: Boolean = false,
+    ): Result<BookContentBatchResult> = withContext(Dispatchers.IO) {
         runCatching {
             val config = webDavConfigRepository.current()
             if (!config.isConfigured) error("请先配置 WebDAV 账号与密码")
@@ -97,10 +100,15 @@ class BookContentSync @Inject constructor(
                 }
                 runCatching {
                     val hash = upgradeContentHashIfNeeded(book)
+                    val remote = WebDav(booksUrl + "$hash.zip", auth)
+                    // 只补缺：远程已有同名包就不再重复上传，避免每次备份都全量传一遍。
+                    if (onlyMissing && remote.exists()) {
+                        return@runCatching ContentOutcome.SKIPPED
+                    }
                     val zip = File(tempDir, "up_${hash}_${book.id}.zip")
                     if (zip.exists()) zip.delete()
                     BackupZip.zipDirectory(bundle, zip)
-                    WebDav(booksUrl + "$hash.zip", auth).upload(zip)
+                    remote.upload(zip)
                     zip.delete()
                     ContentOutcome.SUCCESS
                 }.onFailure {
@@ -155,7 +163,7 @@ class BookContentSync @Inject constructor(
             val skipped = outcomes.count { it == ContentOutcome.SKIPPED }
             val failed = outcomes.count { it == ContentOutcome.FAILED }
             if (success == 0 && failed > 0 && skipped == 0) {
-                error("正文恢复全部失败。请先在源设备点击「备份正文」")
+                error("正文恢复全部失败。请先在源设备执行一次「备份」")
             }
             BookContentBatchResult(success, skipped, failed, books.size)
         }

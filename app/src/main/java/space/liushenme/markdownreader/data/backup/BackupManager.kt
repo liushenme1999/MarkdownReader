@@ -376,7 +376,14 @@ class BackupManager @Inject constructor(
         }
     }
 
-    suspend fun restore(remoteFileName: String): Result<Unit> = mutex.withLock {
+    /** 恢复结果：附带正文补齐统计，便于界面给出「恢复完成，N 本正文待补」这类提示。 */
+    data class RestoreOutcome(
+        val restoredBooks: Int,
+        val contentFetched: Int,
+        val contentFailed: Int,
+    )
+
+    suspend fun restore(remoteFileName: String): Result<RestoreOutcome> = mutex.withLock {
         withContext(Dispatchers.IO) {
             runCatching {
                 val config = webDavConfigRepository.current()
@@ -392,9 +399,10 @@ class BackupManager @Inject constructor(
                     it.mkdirs()
                 }
                 BackupZip.unzipTo(zipFile, unpackDir)
-                applyMergeRestore(unpackDir)
+                val outcome = applyMergeRestore(unpackDir)
                 webDavConfigRepository.setLastBackupTime(System.currentTimeMillis())
                 cleanupTemp()
+                outcome
             }.onFailure {
                 Log.e(TAG, "恢复失败", it)
                 cleanupTemp()
@@ -520,7 +528,7 @@ class BackupManager @Inject constructor(
     }
 
     /** 合并更新恢复：不整库清空；正文按需从 books/{contentHash}.zip 拉取 */
-    private suspend fun applyMergeRestore(unpackDir: File) {
+    private suspend fun applyMergeRestore(unpackDir: File): RestoreOutcome {
         val books = readJsonList(File(unpackDir, "books.json"), BookEntity::class.java)
         val bookmarks = readJsonList(File(unpackDir, "bookmarks.json"), BookmarkEntity::class.java)
         val highlights = readJsonList(File(unpackDir, "highlights.json"), HighlightEntity::class.java)
@@ -580,7 +588,7 @@ class BackupManager @Inject constructor(
                 }
             }
         }
-        fetchRestoredBookContents(idMap.filterValues { it in webDavBookIds })
+        val contentStats = fetchRestoredBookContents(idMap.filterValues { it in webDavBookIds })
         rematchGitBooks()
         refreshGitDocumentBundles()
 
@@ -616,6 +624,13 @@ class BackupManager @Inject constructor(
         }
 
         importPreferences(File(unpackDir, "preferences.json"), avatarDest)
+
+        // 恢复后仍缺正文的书：不再静默失败，返回统计让界面提示用户（下次打开会自动补拉）。
+        return RestoreOutcome(
+            restoredBooks = idMap.size,
+            contentFetched = contentStats.fetched,
+            contentFailed = contentStats.failed,
+        )
     }
 
     /** @return 本机 books.id */
@@ -740,9 +755,23 @@ class BackupManager @Inject constructor(
         return local.id
     }
 
-    private suspend fun fetchRestoredBookContents(remoteToLocal: Map<Long, Long>) {
-        if (remoteToLocal.isEmpty()) return
-        bookContentSync.ensureLocalBookContents(remoteToLocal)
+    private data class ContentStats(val fetched: Int, val failed: Int)
+
+    private suspend fun fetchRestoredBookContents(remoteToLocal: Map<Long, Long>): ContentStats {
+        if (remoteToLocal.isEmpty()) return ContentStats(0, 0)
+        var fetched = 0
+        var failed = 0
+        // 逐本判断结果，而不是一把 ensureLocalBookContents：恢复后还剩多少本没正文要能报给用户。
+        remoteToLocal.entries.chunked(WEBDAV_TRANSFER_PARALLELISM).forEach { chunk ->
+            chunk.map { (remoteId, localId) ->
+                localId to bookContentSync.ensureLocalBookContent(
+                    localId,
+                    remoteNumericId = remoteId,
+                )
+            }.forEach { (_, ok) ->
+                if (ok) fetched++ else failed++
+            }
+        }
         for (bookId in remoteToLocal.values) {
             val book = bookDao.getBookById(bookId) ?: continue
             val hashed = book.copy(
@@ -750,6 +779,7 @@ class BackupManager @Inject constructor(
             )
             bookDao.updateBook(remapBookPaths(hashed))
         }
+        return ContentStats(fetched = fetched, failed = failed)
     }
 
     /**

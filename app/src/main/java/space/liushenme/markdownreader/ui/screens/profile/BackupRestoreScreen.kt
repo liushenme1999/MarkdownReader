@@ -78,42 +78,27 @@ fun BackupRestoreScreen(
     var dir by remember(config.dir) { mutableStateOf(config.dir) }
     var deviceName by remember(config.deviceName) { mutableStateOf(config.deviceName) }
     var passwordVisible by remember { mutableStateOf(false) }
+    var missingContentCount by remember { mutableStateOf(0) }
 
     LaunchedEffect(events) {
         val e = events ?: return@LaunchedEffect
         val text = when (e) {
-            is BackupUiEvent.BackupSuccess ->
-                resources.getString(R.string.backup_toast_backup_success, e.fileName)
+            is BackupUiEvent.BackupSuccess -> backupSuccessText(resources, e)
             is BackupUiEvent.BackupFailed ->
                 resources.getString(R.string.backup_toast_backup_failed, e.detail)
             BackupUiEvent.RestoreListEmpty ->
                 resources.getString(R.string.backup_toast_restore_list_empty)
             is BackupUiEvent.RestoreListFailed ->
                 resources.getString(R.string.backup_toast_restore_list_failed, e.detail)
-            BackupUiEvent.RestoreSuccess ->
-                resources.getString(R.string.backup_toast_restore_success)
+            is BackupUiEvent.RestoreSuccess -> restoreSuccessText(resources, e)
             is BackupUiEvent.RestoreFailed ->
                 resources.getString(R.string.backup_toast_restore_failed, e.detail)
-            is BackupUiEvent.ContentBackupSuccess ->
-                resources.getString(
-                    R.string.backup_toast_content_backup_success,
-                    e.result.success,
-                    e.result.skipped,
-                    e.result.failed,
-                )
-            is BackupUiEvent.ContentBackupFailed ->
-                resources.getString(R.string.backup_toast_content_backup_failed, e.detail)
-            is BackupUiEvent.ContentRestoreSuccess ->
-                resources.getString(
-                    R.string.backup_toast_content_restore_success,
-                    e.result.success,
-                    e.result.skipped,
-                    e.result.failed,
-                )
-            is BackupUiEvent.ContentRestoreFailed ->
-                resources.getString(R.string.backup_toast_content_restore_failed, e.detail)
         }
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        // 恢复后仍有书缺正文：给一次「立即补齐」的机会，而不是让用户回书架逐本打开。
+        if (e is BackupUiEvent.RestoreSuccess && e.contentFailed > 0) {
+            missingContentCount = e.contentFailed
+        }
         viewModel.clearEvent()
     }
 
@@ -138,6 +123,37 @@ fun BackupRestoreScreen(
             confirmButton = {
                 TextButton(onClick = { viewModel.dismissRestoreDialog() }, enabled = !busy) {
                     Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (missingContentCount > 0) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) missingContentCount = 0 },
+            title = { Text(stringResource(R.string.backup_missing_content_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_missing_content_message,
+                        missingContentCount,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        missingContentCount = 0
+                        viewModel.retryMissingContents(url, account, password, dir, deviceName)
+                    },
+                    enabled = !busy,
+                ) {
+                    Text(stringResource(R.string.backup_missing_content_retry))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { missingContentCount = 0 }, enabled = !busy) {
+                    Text(stringResource(R.string.backup_missing_content_later))
                 }
             },
         )
@@ -309,6 +325,13 @@ fun BackupRestoreScreen(
                     ReaderSettingsSectionTitle(
                         title = stringResource(R.string.backup_actions_section),
                     )
+                    // 上次备份时间：两个按钮合并后用户更需要一个「上次备份成功于何时」的锚点。
+                    Text(
+                        text = lastBackupText(resources, config.lastBackupTime),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                    )
                     ReaderSettingsGroupCard {
                         BackupActionRow(
                             title = stringResource(R.string.backup_action_backup),
@@ -329,58 +352,6 @@ fun BackupRestoreScreen(
                             onClick = {
                                 viewModel.prepareRestore(url, account, password, dir, deviceName)
                             },
-                        )
-                    }
-                }
-
-                Column {
-                    ReaderSettingsSectionTitle(
-                        title = stringResource(R.string.backup_content_section),
-                    )
-                    ReaderSettingsGroupCard {
-                        BackupActionRow(
-                            title = stringResource(R.string.backup_action_content_backup),
-                            subtitle = stringResource(R.string.backup_action_content_backup_summary),
-                            enabled = !busy,
-                            onClick = {
-                                viewModel.backupBookContents(
-                                    url,
-                                    account,
-                                    password,
-                                    dir,
-                                    deviceName,
-                                )
-                            },
-                        )
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                        )
-                        BackupActionRow(
-                            title = stringResource(R.string.backup_action_content_restore),
-                            subtitle = stringResource(
-                                R.string.backup_action_content_restore_summary,
-                            ),
-                            enabled = !busy,
-                            onClick = {
-                                viewModel.restoreBookContents(
-                                    url,
-                                    account,
-                                    password,
-                                    dir,
-                                    deviceName,
-                                )
-                            },
-                        )
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                        )
-                        BackupActionRow(
-                            title = stringResource(R.string.backup_action_help),
-                            subtitle = stringResource(R.string.backup_action_help_summary),
-                            enabled = !busy,
-                            onClick = { navController.navigate(AppRoutes.BACKUP_HELP) },
                         )
                     }
                 }
@@ -461,4 +432,80 @@ private fun BackupActionRow(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
         )
     }
+}
+
+/** 备份完成文案：元数据成功即成功，正文补齐结果作为补充说明。 */
+private fun backupSuccessText(
+    resources: android.content.res.Resources,
+    event: BackupUiEvent.BackupSuccess,
+): String {
+    val content = event.contentResult
+    return when {
+        content == null && event.contentError == null ->
+            resources.getString(R.string.backup_toast_backup_success, event.fileName)
+        content == null ->
+            resources.getString(
+                R.string.backup_toast_backup_success_content_failed,
+                event.fileName,
+                event.contentError.orEmpty(),
+            )
+        content.failed == 0 && content.skipped == 0 ->
+            resources.getString(
+                R.string.backup_toast_backup_success_with_content,
+                event.fileName,
+                content.success,
+            )
+        content.failed == 0 ->
+            resources.getString(
+                R.string.backup_toast_backup_success_with_content,
+                event.fileName,
+                content.success,
+            )
+        else ->
+            resources.getString(
+                R.string.backup_toast_backup_success_content_partial,
+                event.fileName,
+                content.success,
+                content.failed,
+            )
+    }
+}
+
+/** 恢复完成文案：区分「仅元数据」与「含正文」两种情况。 */
+private fun restoreSuccessText(
+    resources: android.content.res.Resources,
+    event: BackupUiEvent.RestoreSuccess,
+): String = when {
+    event.contentFetched > 0 && event.contentFailed == 0 ->
+        resources.getString(
+            R.string.backup_toast_restore_success_with_content,
+            event.contentFetched,
+        )
+    event.contentFetched > 0 ->
+        resources.getString(
+            R.string.backup_toast_restore_success_content_partial,
+            event.contentFetched,
+            event.contentFailed,
+        )
+    event.contentFailed > 0 ->
+        resources.getString(
+            R.string.backup_toast_restore_success_content_missing,
+            event.contentFailed,
+        )
+    else -> resources.getString(R.string.backup_toast_restore_success)
+}
+
+/** 「最近备份：2026-12-13 13:21」/「尚未备份」。 */
+private fun lastBackupText(
+    resources: android.content.res.Resources,
+    lastBackupTime: Long,
+): String {
+    if (lastBackupTime <= 0L) {
+        return resources.getString(R.string.backup_last_backup_never)
+    }
+    val formatter = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+    return resources.getString(
+        R.string.backup_last_backup_at,
+        formatter.format(java.util.Date(lastBackupTime)),
+    )
 }
