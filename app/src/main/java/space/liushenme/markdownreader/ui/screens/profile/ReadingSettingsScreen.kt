@@ -13,7 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.WrapText
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,7 +43,7 @@ import space.liushenme.markdownreader.ui.components.CodeHighlightThemeGrid
 import space.liushenme.markdownreader.ui.components.ReaderPageTurnModeOption
 import space.liushenme.markdownreader.ui.components.ReaderSettingsChoiceOption
 import space.liushenme.markdownreader.ui.components.ReaderSettingsGroupCard
-import space.liushenme.markdownreader.ui.components.ReaderSettingsHintBanner
+import space.liushenme.markdownreader.ui.components.ReaderSettingsIconCaptionRow
 import space.liushenme.markdownreader.ui.components.ReaderSettingsSectionTitle
 import space.liushenme.markdownreader.ui.components.ReaderSettingsSwitchRow
 import space.liushenme.markdownreader.ui.components.ReaderWideSliderRow
@@ -87,8 +93,11 @@ fun ReadingSettingsScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ReaderSettingsHintBanner(
-                text = stringResource(R.string.reading_settings_sync_hint),
+            ReaderSettingsIconCaptionRow(
+                items = listOf(
+                    Icons.Default.Sync to stringResource(R.string.reading_settings_icon_sync),
+                    Icons.Default.Bookmarks to stringResource(R.string.reading_settings_icon_formats),
+                ),
             )
 
             // 格式档位切换：不同文件格式各自一套阅读样式。
@@ -121,23 +130,20 @@ fun ReadingSettingsScreen(
                         modifier = Modifier.padding(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.reading_settings_code_appearance_summary),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                        )
                         CodeHighlightThemeGrid(
                             themes = CodeHighlightTheme.all,
                             selected = codeHighlightTheme,
                             onSelect = viewModel::setCodeHighlightTheme,
                         )
                         ReaderSettingsSwitchRow(
+                            icon = Icons.Default.FormatListNumbered,
                             title = stringResource(R.string.reader_code_line_numbers),
                             summary = stringResource(R.string.reader_code_line_numbers_summary),
                             checked = codeLineNumbers,
                             onCheckedChange = viewModel::setCodeLineNumbers,
                         )
                         ReaderSettingsSwitchRow(
+                            icon = Icons.Default.WrapText,
                             title = stringResource(R.string.reader_code_block_wrap),
                             summary = stringResource(R.string.reader_code_block_wrap_summary),
                             checked = codeBlockWrap,
@@ -188,14 +194,16 @@ fun ReadingSettingsScreen(
                 ReaderSettingsSectionTitle(stringResource(R.string.reading_settings_section_display))
                 ReaderSettingsGroupCard {
                     ReaderSettingsSwitchRow(
+                        icon = Icons.Default.Fullscreen,
                         title = stringResource(R.string.reader_hide_system_bars),
-                        summary = stringResource(R.string.reader_hide_system_bars_summary),
+                        summary = stringResource(R.string.reader_hide_system_bars_summary_short),
                         checked = hideSystemBars,
                         onCheckedChange = viewModel::setHideSystemBars,
                     )
                     ReaderSettingsSwitchRow(
+                        icon = Icons.Default.ScreenRotation,
                         title = stringResource(R.string.reader_show_toc_in_landscape),
-                        summary = stringResource(R.string.reader_show_toc_in_landscape_summary),
+                        summary = stringResource(R.string.reader_show_toc_in_landscape_summary_short),
                         checked = showTocInLandscape,
                         onCheckedChange = viewModel::setShowTocInLandscape,
                     )

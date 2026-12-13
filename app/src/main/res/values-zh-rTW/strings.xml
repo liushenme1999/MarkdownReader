@@ -251,13 +251,13 @@
     <string name="reader_line_spacing">行距</string>
     <string name="reader_line_spacing_value">%1$.2f 倍</string>
     <string name="reader_code_block_wrap">程式碼區塊自動換行</string>
-    <string name="reader_code_block_wrap_summary">關閉後，長程式碼可在區塊內左右滑動檢視</string>
+    <string name="reader_code_block_wrap_summary">關閉後可左右滑動看長程式碼</string>
     <string name="reading_settings_section_code_appearance">程式碼樣式</string>
     <string name="reading_settings_code_appearance_summary">語法主題同時套用於 Git 原始碼與 Markdown 程式碼區塊，選擇後立即生效</string>
     <string name="reader_hide_system_bars">閱讀時隱藏系統列</string>
-    <string name="reader_hide_system_bars_summary">沉浸閱讀時隱藏頂部狀態列與底部小白條，點螢幕喚出功能列時再顯示。適用於 Markdown、TXT 與 PDF。</string>
+    <string name="reader_hide_system_bars_summary">隱藏狀態列與手勢列，點螢幕喚出</string>
     <string name="reader_show_toc_in_landscape">橫向顯示目錄欄</string>
-    <string name="reader_show_toc_in_landscape_summary">僅橫向生效，與手機或平板螢幕大小無關</string>
+    <string name="reader_show_toc_in_landscape_summary">橫向時左側顯示目錄，依格式分別儲存</string>
     <string name="reader_code_block_copy">複製</string>
         <string name="reader_page_turn_markdown_only_hint">Markdown 文件區塊元素較多，僅支援上下捲動</string>
     <string name="reader_code_fold_collapse">收合</string>
@@ -406,9 +406,9 @@
     <string name="backup_restoring">正在還原…</string>
     <string name="backup_actions_section">備份與還原</string>
     <string name="backup_action_backup">備份</string>
-    <string name="backup_action_backup_summary">上傳書架/進度/書籤等，並自動補齊雲端缺少的書籍正文（已有正文不重複上傳）</string>
+    <string name="backup_action_backup_summary">中繼資料 + 補齊雲端缺少正文</string>
     <string name="backup_action_restore">還原</string>
-    <string name="backup_action_restore_summary">從 WebDAV 選擇備份並合併還原，自動下載缺少的書籍正文</string>
+    <string name="backup_action_restore_summary">合併備份 + 自動下載正文</string>
     <string name="backup_restore_pick_title">選擇要還原的備份</string>
     <string name="backup_password_show">顯示</string>
     <string name="backup_password_hide">隱藏</string>
@@ -453,7 +453,7 @@
     <string name="reading_settings_section_display">閱讀畫面</string>
     <string name="reading_settings_section_page_turn">翻頁方式</string>
     <string name="reader_code_line_numbers">顯示行號</string>
-    <string name="reader_code_line_numbers_summary">程式碼區塊與純程式碼檔案左側顯示行號</string>
+    <string name="reader_code_line_numbers_summary">左側顯示行號</string>
 
     <string name="statistics_title">閱讀統計</string>
     <string name="statistics_overview">閱讀總覽</string>
@@ -517,4 +517,15 @@
     <string name="backup_missing_content_later">稍後</string>
     <string name="backup_last_backup_at">最近備份：%1$s</string>
     <string name="backup_last_backup_never">還沒有備份過</string>
+    <string name="reading_settings_icon_sync">與閱讀頁即時同步</string>
+    <string name="reading_settings_icon_formats">依格式分別儲存</string>
+    <string name="reader_hide_system_bars_summary_short">沉浸閱讀，點螢幕喚出</string>
+    <string name="reader_show_toc_in_landscape_summary_short">橫向時左側顯示目錄</string>
+    <string name="backup_step_backup">備份=中繼資料+正文</string>
+    <string name="backup_step_restore">還原=合併+補正文</string>
+    <string name="backup_step_auto">自動備份</string>
+    <string name="reader_page_turn_icon_scroll">上下滑：連續捲動</string>
+    <string name="reader_page_turn_icon_bookmark">下拉：加/取消書籤</string>
+    <string name="reader_style_icon_tap">輕點選用</string>
+    <string name="reader_style_icon_edit">長按編輯</string>
 </resources>

@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.AlertDialog
@@ -73,11 +75,13 @@ fun ReadingColorBackgroundPanel(
     val cardShape = RoundedCornerShape(12.dp)
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.reader_style_long_press_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.48f),
-            modifier = Modifier.padding(bottom = 10.dp),
+        // 图形化提示：手指轻点 / 长按两个图标，代替一句「点击选用，长按编辑」。
+        ReaderSettingsIconCaptionRow(
+            items = listOf(
+                Icons.Default.TouchApp to stringResource(R.string.reader_style_icon_tap),
+                Icons.Default.Edit to stringResource(R.string.reader_style_icon_edit),
+            ),
+            modifier = Modifier.padding(bottom = 6.dp),
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),

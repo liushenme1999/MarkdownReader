@@ -259,15 +259,15 @@
     <string name="reader_line_spacing">行距</string>
     <string name="reader_line_spacing_value">%1$.2f 倍</string>
     <string name="reader_code_block_wrap">代码块自动换行</string>
-    <string name="reader_code_block_wrap_summary">关闭后，长代码可在代码窗口内左右滑动查看</string>
+    <string name="reader_code_block_wrap_summary">关闭后可左右滑动看长代码</string>
     <string name="reading_settings_section_code_appearance">代码样式</string>
     <string name="reading_settings_code_appearance_summary">语法主题同时应用于 Git 源码和 Markdown 代码块，选择后立即生效</string>
     <string name="reader_hide_system_bars">阅读时隐藏系统栏</string>
-    <string name="reader_hide_system_bars_summary">沉浸阅读时隐藏顶部状态栏和底部小白条，点屏幕唤出功能栏时再显示。适用于 Markdown、TXT 与 PDF。</string>
+    <string name="reader_hide_system_bars_summary">隐藏状态栏与手势条，点屏幕唤出</string>
     <string name="reader_html_reload">刷新页面</string>
     <string name="reader_page_turn_markdown_only_hint">Markdown 文档块级元素较多，仅支持上下滚动</string>
     <string name="reader_show_toc_in_landscape">横屏显示目录栏</string>
-    <string name="reader_show_toc_in_landscape_summary">仅横屏生效；按文件格式分别保存（Markdown、纯文本等各自独立）</string>
+    <string name="reader_show_toc_in_landscape_summary">横屏左侧显示目录，按格式分别保存</string>
     <string name="reader_code_block_copy">复制</string>
     <string name="reader_code_block_copied">已复制代码</string>
     <string name="reader_marks_sheet_title">书签与划线</string>
@@ -420,9 +420,9 @@
     <string name="backup_restoring">正在恢复…</string>
     <string name="backup_actions_section">备份与恢复</string>
     <string name="backup_action_backup">备份</string>
-    <string name="backup_action_backup_summary">上传书架/进度/书签等，并自动补齐云端缺少的书籍正文（已有正文不重复上传）</string>
+    <string name="backup_action_backup_summary">元数据 + 补齐云端缺失正文</string>
     <string name="backup_action_restore">恢复</string>
-    <string name="backup_action_restore_summary">从 WebDAV 选择备份并合并恢复，自动下载缺少的书籍正文</string>
+    <string name="backup_action_restore_summary">合并备份 + 自动下载正文</string>
     <string name="backup_restore_pick_title">选择要恢复的备份</string>
     <string name="backup_password_show">显示</string>
     <string name="backup_password_hide">隐藏</string>
@@ -468,7 +468,7 @@
     <string name="reading_settings_section_display">阅读界面</string>
     <string name="reading_settings_section_page_turn">翻页方式</string>
     <string name="reader_code_line_numbers">显示行号</string>
-    <string name="reader_code_line_numbers_summary">代码块与纯代码文件左侧显示源码行号</string>
+    <string name="reader_code_line_numbers_summary">左侧显示行号</string>
 
     <!-- Statistics -->
     <string name="statistics_title">阅读统计</string>
@@ -533,4 +533,15 @@
     <string name="backup_missing_content_later">稍后</string>
     <string name="backup_last_backup_at">最近备份：%1$s</string>
     <string name="backup_last_backup_never">还没有备份过</string>
+    <string name="reading_settings_icon_sync">与阅读页实时同步</string>
+    <string name="reading_settings_icon_formats">按格式分别保存</string>
+    <string name="reader_hide_system_bars_summary_short">沉浸阅读，点屏幕唤出</string>
+    <string name="reader_show_toc_in_landscape_summary_short">横屏左侧显示目录</string>
+    <string name="backup_step_backup">备份=元数据+正文</string>
+    <string name="backup_step_restore">恢复=合并+补正文</string>
+    <string name="backup_step_auto">自动备份</string>
+    <string name="reader_page_turn_icon_scroll">上下滑：连续滚动</string>
+    <string name="reader_page_turn_icon_bookmark">下拉：加/取消书签</string>
+    <string name="reader_style_icon_tap">轻点选用</string>
+    <string name="reader_style_icon_edit">长按编辑</string>
 </resources>

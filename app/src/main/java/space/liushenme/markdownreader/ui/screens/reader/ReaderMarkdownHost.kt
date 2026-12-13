@@ -80,6 +80,7 @@ import space.liushenme.markdownreader.data.local.entity.HighlightEntity
 import space.liushenme.markdownreader.importing.ImportedBookFormat
 import space.liushenme.markdownreader.model.ReaderPageTurnMode
 import space.liushenme.markdownreader.markdown.CodeHighlightTheme
+import space.liushenme.markdownreader.ui.components.ReaderSettingsIconCaptionRow
 import space.liushenme.markdownreader.ui.components.iconTintForDeleteStrip
 import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
 import space.liushenme.markdownreader.ui.theme.ReadingTheme
@@ -257,13 +258,16 @@ internal fun ReaderPageTurnSheet(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.reader_page_turn_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(modifier = Modifier.height(4.dp))
+            // 图形化说明替代原来的整段小字：上下滑 / 下拉加书签 / 再次下拉取消。
+            ReaderSettingsIconCaptionRow(
+                items = listOf(
+                    Icons.Default.SwapVert to stringResource(R.string.reader_page_turn_icon_scroll),
+                    Icons.Default.BookmarkAdd to
+                        stringResource(R.string.reader_page_turn_icon_bookmark),
+                ),
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             ReaderPageTurnMode.selectableModes.forEach { mode ->
                 Row(
                     modifier = Modifier
@@ -283,12 +287,21 @@ internal fun ReaderPageTurnSheet(
                         }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            text = stringResource(mode.labelRes),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
+                    Icon(
+                        imageVector = if (mode == ReaderPageTurnMode.HorizontalSwipe) {
+                            Icons.Default.SwapHoriz
+                        } else {
+                            Icons.Default.SwapVert
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(mode.labelRes),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

@@ -251,13 +251,13 @@
     <string name="reader_line_spacing">Line spacing</string>
     <string name="reader_line_spacing_value">%1$.2fx</string>
     <string name="reader_code_block_wrap">Wrap code blocks</string>
-    <string name="reader_code_block_wrap_summary">When off, long code can be scrolled horizontally inside the block</string>
+    <string name="reader_code_block_wrap_summary">Off: long lines scroll horizontally</string>
     <string name="reading_settings_section_code_appearance">Code style</string>
     <string name="reading_settings_code_appearance_summary">Syntax themes apply to Git source files and Markdown code blocks immediately</string>
     <string name="reader_hide_system_bars">Hide system bars while reading</string>
-    <string name="reader_hide_system_bars_summary">Hide the status bar and navigation bar during immersive reading. They reappear when you show the toolbar. Applies to Markdown, TXT, and PDF.</string>
+    <string name="reader_hide_system_bars_summary">Hide status and gesture bars; tap to show</string>
     <string name="reader_show_toc_in_landscape">Show table of contents in landscape</string>
-    <string name="reader_show_toc_in_landscape_summary">Landscape only; independent of phone or tablet screen size</string>
+    <string name="reader_show_toc_in_landscape_summary">TOC rail in landscape, saved per format</string>
     <string name="reader_code_block_copy">Copy</string>
         <string name="reader_page_turn_markdown_only_hint">Markdown documents contain many block-level elements, so only vertical scrolling is supported.</string>
     <string name="reader_code_fold_collapse">Collapse</string>
@@ -406,9 +406,9 @@
     <string name="backup_restoring">Restoring…</string>
     <string name="backup_actions_section">Backup &amp; restore</string>
     <string name="backup_action_backup">Backup</string>
-    <string name="backup_action_backup_summary">Upload shelf/progress/bookmarks and fill in any missing book contents (existing ones are not re-uploaded)</string>
+    <string name="backup_action_backup_summary">Metadata + missing bodies</string>
     <string name="backup_action_restore">Restore</string>
-    <string name="backup_action_restore_summary">Pick a WebDAV backup, merge it, and download missing book contents</string>
+    <string name="backup_action_restore_summary">Merge backup + download bodies</string>
     <string name="backup_restore_pick_title">Choose a backup to restore</string>
     <string name="backup_password_show">Show</string>
     <string name="backup_password_hide">Hide</string>
@@ -453,7 +453,7 @@
     <string name="reading_settings_section_display">Reading screen</string>
     <string name="reading_settings_section_page_turn">Page turn</string>
     <string name="reader_code_line_numbers">Show line numbers</string>
-    <string name="reader_code_line_numbers_summary">Show line numbers on code blocks and source files</string>
+    <string name="reader_code_line_numbers_summary">Show line numbers on the left</string>
 
     <string name="statistics_title">Reading stats</string>
     <string name="statistics_overview">Overview</string>
@@ -517,4 +517,15 @@ Retry now? Contents will also retry automatically when you open the books.</stri
     <string name="backup_missing_content_later">Later</string>
     <string name="backup_last_backup_at">Last backup: %1$s</string>
     <string name="backup_last_backup_never">No backup yet</string>
+    <string name="reading_settings_icon_sync">Syncs with reader</string>
+    <string name="reading_settings_icon_formats">Saved per format</string>
+    <string name="reader_hide_system_bars_summary_short">Immersive; tap to show bars</string>
+    <string name="reader_show_toc_in_landscape_summary_short">Show TOC rail in landscape</string>
+    <string name="backup_step_backup">Backup = meta + bodies</string>
+    <string name="backup_step_restore">Restore = merge + bodies</string>
+    <string name="backup_step_auto">Auto backup</string>
+    <string name="reader_page_turn_icon_scroll">Swipe up/down: scroll</string>
+    <string name="reader_page_turn_icon_bookmark">Swipe down: bookmark</string>
+    <string name="reader_style_icon_tap">Tap to use</string>
+    <string name="reader_style_icon_edit">Long-press to edit</string>
 </resources>
