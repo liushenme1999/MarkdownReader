@@ -63,10 +63,58 @@ class BookContentSync @Inject constructor(
             }
         }
 
-    /** 仅为远程尚不存在的书籍补齐正文，不覆盖已有远程包 */
-    suspend fun uploadMissingBookContents(bookIds: Collection<Long>) = withContext(Dispatchers.IO) {
-        mapLimitedParallel(bookIds, WEBDAV_TRANSFER_PARALLELISM) { bookId ->
-            uploadBookContent(bookId, overwrite = false)
+    /**
+     * 仅为远程尚不存在的书籍补齐正文，不覆盖已有远程包。
+     *
+     * 先列一次远程 `books/` 目录再逐本判断：逐本发 PROPFIND 会让几十本书的备份拖到一分多钟。
+     */
+    suspend fun uploadMissingBookContents(
+        bookIds: Collection<Long>,
+    ): Result<BookContentBatchResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val config = webDavConfigRepository.current()
+            if (!config.isConfigured) error("请先配置 WebDAV 账号与密码")
+            val auth = authorize(config) ?: error("WebDAV 授权失败，请检查账号与应用密码")
+            val booksUrl = booksRootUrl(config)
+            WebDav(booksUrl, auth).makeAsDir()
+            val remoteNames = WebDav(booksUrl, auth).listFiles()
+                .filter { !it.isDir }
+                .map { it.displayName }
+                .toSet()
+
+            val books = bookIds.mapNotNull { bookDao.getBookById(it) }
+                .filter { it.gitProjectId == null }
+            val outcomes = mapLimitedParallel(books, WEBDAV_TRANSFER_PARALLELISM) { book ->
+                runCatching {
+                    val currentHash = book.contentHash
+                    if (currentHash.isNotBlank() &&
+                        !BookContentHasher.isLegacy(currentHash) &&
+                        "$currentHash.zip" in remoteNames
+                    ) {
+                        return@runCatching ContentOutcome.SKIPPED
+                    }
+                    val bundle = ParsedBookStorage.bundleDir(context, book.id)
+                    if (!File(bundle, ParsedBookStorage.BODY_FILE).isFile) {
+                        return@runCatching ContentOutcome.SKIPPED
+                    }
+                    val hash = upgradeContentHashIfNeeded(book)
+                    if ("$hash.zip" in remoteNames) return@runCatching ContentOutcome.SKIPPED
+                    val zip = File(tempDir, "up_${hash}_${book.id}.zip")
+                    if (zip.exists()) zip.delete()
+                    BackupZip.zipDirectory(bundle, zip)
+                    WebDav(booksUrl + "$hash.zip", auth).upload(zip)
+                    zip.delete()
+                    ContentOutcome.SUCCESS
+                }.onFailure {
+                    Log.w(TAG, "补齐正文失败 bookId=${book.id}: ${it.localizedMessage}", it)
+                }.getOrDefault(ContentOutcome.FAILED)
+            }
+            BookContentBatchResult(
+                success = outcomes.count { it == ContentOutcome.SUCCESS },
+                skipped = outcomes.count { it == ContentOutcome.SKIPPED },
+                failed = outcomes.count { it == ContentOutcome.FAILED },
+                total = books.size,
+            )
         }
     }
 
@@ -93,18 +141,40 @@ class BookContentSync @Inject constructor(
             WebDav(booksUrl, auth).makeAsDir()
 
             val books = bookDao.getAllBooksList().filter { it.gitProjectId == null }
+            // 只补缺时先列一次远程目录，拿到已存在的正文包名：
+            // 否则每本书都要单独发一次 PROPFIND，几十本文档会让「备份」卡上一两分钟。
+            val remoteNames: Set<String> = if (onlyMissing) {
+                runCatching {
+                    WebDav(booksUrl, auth).listFiles()
+                        .filter { !it.isDir }
+                        .map { it.displayName }
+                        .toSet()
+                }.getOrDefault(emptySet())
+            } else {
+                emptySet()
+            }
             val outcomes = mapLimitedParallel(books, WEBDAV_TRANSFER_PARALLELISM) { book ->
                 val bundle = ParsedBookStorage.bundleDir(context, book.id)
                 if (!File(bundle, ParsedBookStorage.BODY_FILE).isFile) {
                     return@mapLimitedParallel ContentOutcome.SKIPPED
                 }
                 runCatching {
-                    val hash = upgradeContentHashIfNeeded(book)
-                    val remote = WebDav(booksUrl + "$hash.zip", auth)
-                    // 只补缺：远程已有同名包就不再重复上传，避免每次备份都全量传一遍。
-                    if (onlyMissing && remote.exists()) {
+                    // 只补缺时先用已有 contentHash 判断：命中就直接跳过，
+                    // 不必为每本书重算 SHA-256（几十本书会明显拖慢备份）。
+                    val currentHash = book.contentHash
+                    if (onlyMissing &&
+                        currentHash.isNotBlank() &&
+                        !BookContentHasher.isLegacy(currentHash) &&
+                        "$currentHash.zip" in remoteNames
+                    ) {
                         return@runCatching ContentOutcome.SKIPPED
                     }
+                    val hash = upgradeContentHashIfNeeded(book)
+                    // 只补缺：远程已有同名包就不再重复上传，避免每次备份都全量传一遍。
+                    if (onlyMissing && "$hash.zip" in remoteNames) {
+                        return@runCatching ContentOutcome.SKIPPED
+                    }
+                    val remote = WebDav(booksUrl + "$hash.zip", auth)
                     val zip = File(tempDir, "up_${hash}_${book.id}.zip")
                     if (zip.exists()) zip.delete()
                     BackupZip.zipDirectory(bundle, zip)

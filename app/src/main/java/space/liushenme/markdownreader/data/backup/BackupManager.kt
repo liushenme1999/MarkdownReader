@@ -97,10 +97,30 @@ class BackupManager @Inject constructor(
     private val zipFile: File
         get() = File(context.cacheDir, "tmp_backup.zip")
 
-    suspend fun backup(): Result<String> = mutex.withLock {
+    /** 备份结果：元数据包名 + 正文补齐统计（未执行时为 null）。 */
+    data class BackupOutcome(
+        val fileName: String,
+        val contentResult: BookContentBatchResult?,
+    )
+
+    /**
+     * 一键备份：上传元数据包，并补齐云端还没有的书籍正文。
+     *
+     * 正文补齐失败不影响元数据备份成功——只把统计/异常带回给界面提示，避免「备份看着失败」。
+     */
+    suspend fun backup(): Result<BackupOutcome> = mutex.withLock {
         withContext(Dispatchers.IO) {
             runCatching {
-                backupUnlocked(includeMissingContents = true)
+                val fileName = backupUnlocked(includeMissingContents = false)
+                // 只补云端缺少的正文包：已有正文既不重算哈希也不重传。
+                val content = bookContentSync.uploadMissingBookContents(
+                    bookDao.getAllBooksList().map { it.id },
+                )
+                val batch = content.getOrNull()
+                if (batch == null) {
+                    Log.w(TAG, "正文补齐失败", content.exceptionOrNull())
+                }
+                BackupOutcome(fileName = fileName, contentResult = batch)
             }.onFailure {
                 Log.e(TAG, "备份失败", it)
                 cleanupTemp()
@@ -112,7 +132,7 @@ class BackupManager @Inject constructor(
     suspend fun backupIfConfigured(): Result<String?> {
         val config = webDavConfigRepository.current()
         if (!config.isConfigured) return Result.success(null)
-        return backup()
+        return backup().map { it.fileName }
     }
 
     /**
@@ -333,7 +353,7 @@ class BackupManager @Inject constructor(
                     }
                     bookContentSync.uploadMissingBookContents(
                         bookDao.getAllBooksList().map { it.id },
-                    )
+                    ).getOrNull()
                     webDavConfigRepository.setLastBackupTime(System.currentTimeMillis())
                     cleanupTemp()
                 }.onFailure {

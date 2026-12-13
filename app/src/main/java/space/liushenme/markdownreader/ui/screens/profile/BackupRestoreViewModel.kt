@@ -113,14 +113,13 @@ class BackupRestoreViewModel @Inject constructor(
             persistConfig(url, account, password, dir, deviceName)
             val metaResult = backupManager.backup()
             metaResult.fold(
-                onSuccess = { fileName ->
-                    // 只补云端还没有的正文包：既有正文不会重复上传，备份耗时可控。
-                    val content = bookContentSync.backupAllBookContents(onlyMissing = true)
+                onSuccess = { outcome ->
+                    // 正文补齐已在 backup() 内完成（只补云端缺少的包）。
                     _busy.value = false
                     _events.value = BackupUiEvent.BackupSuccess(
-                        fileName = fileName,
-                        contentResult = content.getOrNull(),
-                        contentError = content.exceptionOrNull()?.localizedMessage,
+                        fileName = outcome.fileName,
+                        contentResult = outcome.contentResult,
+                        contentError = null,
                     )
                 },
                 onFailure = {
