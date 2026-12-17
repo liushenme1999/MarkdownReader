@@ -4087,6 +4087,10 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        // 速度采样必须在最外层做：可横滑的代码块和整屏代码文档的手势会被下面的分支
+        // 直接消费掉，不会进入 onTouchEvent——之前只在 onTouchEvent 采样，这些区域松手时
+        // 速度永远是 0，导致惯性滑动失效。
+        trackFlingVelocity(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 // Code-block overflow gestures need the concrete span even when a
@@ -4201,6 +4205,15 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
                         }
                         finishSelectionHandleDrag()
                     }
+                    // 代码块内 / 整屏代码文档里的纵向拖动松手：与正文一样启动惯性滑动。
+                    // 这里被提前 return 的代码手势不会走到 onTouchEvent 末尾的惯性与分支。
+                    if (event.actionMasked == MotionEvent.ACTION_UP &&
+                        !codeScrolling &&
+                        allowVerticalScroll &&
+                        (isVerticalScrollDrag || verticalDragStartedThisGesture)
+                    ) {
+                        maybeStartVerticalFling()
+                    }
                     return finishOverflowCodeGesture()
                 }
             }
@@ -4225,7 +4238,6 @@ internal open class SafeReaderTextView(context: Context) : TextView(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        trackFlingVelocity(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(settleViewportAfterScrollRunnable)
