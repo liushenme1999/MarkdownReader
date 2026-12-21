@@ -8,7 +8,7 @@
 | **包名** | `space.liushenme.markdownreader` |
 | **最低系统** | Android 7.0 (API 24) |
 | **目标 SDK** | 35 |
-| **当前版本** | 1.4.9 (versionCode 53) |
+| **当前版本** | 1.4.10 (versionCode 55) |
 | **仓库** | [github.com/liukejun1999/MarkdownReader](https://github.com/liushenme1999/MarkdownReader) |
 
 ## 安装包下载
@@ -17,7 +17,8 @@
 
 | 版本 | 下载 | 大小约 |
 |------|------|--------|
-| **1.4.9** | [MD._release_1.4.9.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.9/MD._release_1.4.9.apk) | 8.4 MB |
+| **1.4.10** | [MD._release_1.4.10.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.10/MD._release_1.4.10.apk) | 8.4 MB |
+| 1.4.9 | [MD._release_1.4.9.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.9/MD._release_1.4.9.apk) | 8.4 MB |
 | 1.4.8 | [MD._release_1.4.8.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.8/MD._release_1.4.8.apk) | 8.4 MB |
 | 1.4.4 | [MD._release_1.4.4.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.4/MD._release_1.4.4.apk) | 8.4 MB |
 | 1.4.3 | [MD._release_1.4.3.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.3/MD._release_1.4.3.apk) | 8.4 MB |

@@ -76,7 +76,11 @@ adb shell am instrument -w -r \
 
 ## 4. 发布流程（发版检查清单）
 
-1. 改版本号：`app/build.gradle.kts` 的 `versionCode` +1、`versionName` 更新（语义化 patch/minor）
+> **版本号合并约定**：同一天内的连续改动、以及尚未发布的中间改动，统一并入「当前未发布版本」，
+> 不要每个小改动都新建版本号。只有准备发布、跨天，或用户明确要求时才递增 versionCode / versionName；
+> 已发布过的 versionCode 不能复用。发布前把这些改动的 CHANGELOG 合并到同一个版本条目中。
+
+1. 改版本号：`app/build.gradle.kts` 的 `versionCode` +1、`versionName` 更新（语义化 patch/minor；未发布的同日改动合并进同一版本，见上方约定）
 2. `CHANGELOG.md` 顶部加 `## [x.y.z] - YYYY-MM-DD`，按 `修复 / 优化 / 新增 / 测试` 分组
 3. `README.md`：`当前版本` 行 + 下载表格行（文件名 `MD._release_<版本>.apk`）
 4. `latest.json`：`versionName` / `versionCode` / `pageUrl`（指向新 tag 的下载地址）
