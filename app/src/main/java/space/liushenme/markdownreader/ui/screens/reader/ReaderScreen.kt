@@ -1552,7 +1552,7 @@ fun ReaderScreen(
     LaunchedEffect(expandWindowDownToken, readerContent, chapterBoundaries) {
         if (expandWindowDownToken == 0) return@LaunchedEffect
         if (isPdfBook) return@LaunchedEffect
-        delay(180)
+        delay(READER_EXPAND_DOWN_DEBOUNCE_MS)
         val readerTv = readerTextView.value as? SafeReaderTextView
         if (readerTv == null ||
             readerTv.shouldSuppressReaderScrollSideEffects() ||
@@ -2435,6 +2435,27 @@ fun ReaderScreen(
                                                                 atEnd,
                                                             )
                                                         }
+                                                    }
+                                                }
+                                                // 松手后的惯性也在继续：允许提前扩窗（只做扩窗判断，
+                                                // 不做进度 / 目录等副作用）。以前只在手指按住时判断，
+                                                // 一次甩动会直接撞到旧窗口底部；用户再按住时才触发加载，
+                                                // 就是「到底卡一下，加载完又跳一下」。
+                                                if (readerTv != null &&
+                                                    readerTv.isVerticalFlingActive() &&
+                                                    !windowExpandInFlight &&
+                                                    !restoreBlocking &&
+                                                    !readerTv.shouldSuppressReaderScrollSideEffects() &&
+                                                    !isViewportTopOnDiagramSpan(readerTv)
+                                                ) {
+                                                    val expandDown = displayWindowEndChar < readerContent.length &&
+                                                        readerTv.isDragTowardNext() &&
+                                                        shouldTriggerReaderExpandDown(readerTv)
+                                                    if (expandDown &&
+                                                        readerTv.consumeWindowExpandThisGesture()
+                                                    ) {
+                                                        windowExpandInFlight = true
+                                                        expandWindowDownToken++
                                                     }
                                                 }
                                                 if (readerTv?.allowReaderScrollSideEffects != true ||

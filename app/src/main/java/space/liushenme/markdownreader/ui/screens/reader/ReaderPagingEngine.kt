@@ -251,6 +251,17 @@ internal const val READER_EXPAND_TRIGGER_LOCAL_PROGRESS = 0.78f
 /** 当窗口内滚动接近顶部且 start > 0 时，触发向上扩窗。 */
 internal const val READER_EXPAND_TRIGGER_NEAR_START_PROGRESS = 0.22f
 
+/**
+ * 距窗口底部不足这么多屏时提前向下扩窗。
+ *
+ * 只按字符百分比不够：8K 字符的首窗在 78% 时距底部常常只剩一屏多，惯性在一帧的
+ * 重排开销里就滑到了旧窗口硬底，看起来就是「到底卡一下，然后内容跳一下」。
+ */
+internal const val READER_EXPAND_DOWN_LOOKAHEAD_VIEWPORTS = 5f
+
+/** 向下扩窗触发后的合并等待；只用于合并同一手势的重复触发，不宜太长（太快会拖慢预取）。 */
+internal const val READER_EXPAND_DOWN_DEBOUNCE_MS = 120L
+
 /** 计算章节边界数组（升序、含 0 与 content.length）。 */
 internal fun computeChapterBoundaries(content: String, toc: List<MarkdownTocEntry>): IntArray {
     if (content.isEmpty()) return intArrayOf(0)
@@ -1916,13 +1927,19 @@ internal fun shouldTriggerReaderExpandDown(
 ): Boolean {
     if (isViewportTopOnDiagramSpan(tv)) return false
     if (isReaderTextViewAtScrollBottom(tv)) return true
-    val charProgress = localCharProgressAtScrollTop(tv)
-    if (charProgress < threshold) return false
-    val charAtTop = charOffsetAtScrollTop(tv)
-    if (!isTallLineAtOffset(tv, charAtTop)) return true
     val layout = tv.layout ?: return false
     val innerH = tv.height - tv.paddingTop - tv.paddingBottom
     if (innerH <= 0) return false
+    val charAtTop = charOffsetAtScrollTop(tv)
+    // 大图行内不能只按像素余量提前扩：先维持原逻辑（必须看到该行底部）。
+    if (!isTallLineAtOffset(tv, charAtTop)) {
+        val maxScroll = (layout.height - innerH).coerceAtLeast(0)
+        val remaining = maxScroll - tv.scrollY
+        if (remaining <= innerH * READER_EXPAND_DOWN_LOOKAHEAD_VIEWPORTS) return true
+    }
+    val charProgress = localCharProgressAtScrollTop(tv)
+    if (charProgress < threshold) return false
+    if (!isTallLineAtOffset(tv, charAtTop)) return true
     val line = layout.getLineForOffset(charAtTop)
     val viewportBottom = tv.scrollY + tv.paddingTop + innerH
     return viewportBottom >= layout.getLineBottom(line) - 8
@@ -2320,7 +2337,10 @@ internal fun applyStashedSourceScrollRestoreIfAny(
             readerRestoreDbg("expandDown SKIP notReady len=$len oldDisplayedLen=$oldDisplayedLen")
             return false
         }
-        scrollTextViewPreservingScrollY(tv, anchorScrollY)
+        // 后缀追加、前缀内容未变：setText 后当前 scrollY 仍然有效。
+        // 旧实现会回到 stash 时的 anchorScrollY，把 setText → layout 之间惯性已经前进的
+        // 位移抹掉（探针实测 13530 → 13429），用户看到的就是回弹抖动。这里保留当前 scrollY。
+        scrollTextViewPreservingScrollY(tv, tv.scrollY)
         clearPendingSourceScrollRestore(tv)
         return true
     }
