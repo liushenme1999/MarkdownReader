@@ -12,7 +12,6 @@ import io.noties.markwon.ext.latex.ReaderLatexPlugins
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.image.ImagesPlugin
-import io.noties.markwon.image.file.FileSchemeHandler
 import io.noties.markwon.inlineparser.MarkwonInlineParserPlugin
 import io.noties.markwon.linkify.LinkifyPlugin
 import space.liushenme.markdownreader.ui.theme.ReadingTheme
@@ -62,11 +61,12 @@ object ReaderMarkwonFactory {
             .usePlugin(
                 ImagesPlugin.create { plugin ->
                     plugin
-                        .addSchemeHandler(FileSchemeHandler.create())
+                        .addSchemeHandler(ReaderFileSchemeHandler.create())
                         .addSchemeHandler(CachedNetworkSchemeHandler.create(appContext))
                         .addSchemeHandler(DiagramSchemeHandler.create(appContext))
-                        // Git 项目与网络图片中的 SVG：FileSchemeHandler/网络缓存按扩展名
-                        // 产出 image/svg+xml。用带兼容性清洗的解码器（Mermaid 导出的
+                        // Git 项目与网络图片中的 SVG：本地文件与网络缓存按扩展名
+                        // 产出 image/svg+xml（本地文件用 ReaderFileSchemeHandler，
+                        // 中文文件名也能命中）。用带兼容性清洗的解码器（Mermaid 导出的
                         // SVG2 标记会让原生 AndroidSVG 解析失败，整图空白）。
                         .addMediaDecoder(SanitizedSvgMediaDecoder(appContext.resources))
                         .placeholderProvider { drawable ->

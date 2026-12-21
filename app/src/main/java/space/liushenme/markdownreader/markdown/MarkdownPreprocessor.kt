@@ -208,15 +208,32 @@ object MarkdownPreprocessor {
     }
 
     private fun resolveRelativeImageToFileUri(raw: String, baseDir: File): String? {
-        val path = raw.trim()
-        if (path.isEmpty() || path.startsWith("#")) return null
-        if (path.contains("..")) {
-            // 允许合法的 `../images/a.png`，但最终必须落在 baseDir 的祖先项目树内由调用方保证；
-            // 这里仅做路径规范化与存在性检查。
-        }
-        val candidate = File(baseDir, path).canonicalFile
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed.startsWith("#")) return null
+        // Markdown 的图片地址可能带 ?raw=true / #anchor，先去掉再当文件名。
+        val path = trimmed.substringBefore('#').substringBefore('?').trim()
+        if (path.isEmpty()) return null
+        // Git 仓库里的中文文件名通常写成 URL 编码（%E6%99%BA…）。未解码时
+        // File(baseDir, path) 找不到文件，整张图会被替换成 alt 文本。
+        val decodedPath = decodePercentEncodedPath(path)
+        val candidate = File(baseDir, decodedPath).canonicalFile
         if (!candidate.isFile) return null
-        return "file://${candidate.absolutePath}"
+        // 用 Uri.fromFile 生成合法 URI：中文、空格会被正确编码，Markwon 的
+        // Uri.getPath() 会还原成真实路径。
+        return android.net.Uri.fromFile(candidate).toString()
+    }
+
+    /**
+     * 解码 Markdown 图片相对地址中的 `%XX`。
+     *
+     * 按 UTF-8 解码；`+` 是路径里的普通字符，不能按表单编码当成空格。
+     * 非法编码时退回原串，交给后续的文件存在性检查决定。
+     */
+    internal fun decodePercentEncodedPath(path: String): String {
+        if ('%' !in path) return path
+        return runCatching {
+            java.net.URLDecoder.decode(path.replace("+", "%2B"), "UTF-8")
+        }.getOrDefault(path)
     }
 
     internal fun isLoadableImageRef(raw: String): Boolean {

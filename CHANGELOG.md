@@ -4,6 +4,24 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
+## [1.4.10] - 2026-12-21
+
+### 修复
+- **Git 项目文档里的相对路径图片不显示**（如 how-agentic `docs/zh/part01/chapter01.md` 的图 1-1）：
+  - 图片地址里的中文文件名是 URL 编码（`01_%E6%99%BA…svg`），之前直接当文件名拼路径，
+    文件找不到就被替换成了 alt 文本（那段很长的图注）
+  - 现在先做 percent 解码，并去掉 `?query` / `#fragment`，再用 `Uri.fromFile` 生成合法的 `file://` 地址
+- **中文 / 带空格文件名的本地 SVG 图片仍显示空白**：
+  - Markwon 自带 FileSchemeHandler 用 `MimeTypeMap.getFileExtensionFromUrl` 判类型，
+    中文文件名会被判成「无扩展名」→ MIME 为空 → SVG 落入 BitmapFactory 解码失败
+  - 新增 `ReaderFileSchemeHandler`：按地址扩展名识别 `image/svg+xml`，并接入 `ReaderMarkwonFactory`
+
+### 测试
+- 新增 `MarkdownPreprocessorLocalImageTest` 用例：URL 编码中文文件名、query/fragment、解码函数
+- 新增 `ReaderFileSchemeHandlerTest` 2 例：中文文件名 SVG → `image/svg+xml`；普通 PNG 仍正确识别
+- 平板实测 how-agentic `docs/zh/part01/chapter01.md`：图 1-1 ~ 图 1-5 全部正常渲染
+  （修复前图 1-1 的位置只剩 alt 文本）；logcat 无 MARKWON-IMAGE 报错
+
 ## [1.4.9] - 2026-12-17
 
 ### 修复
