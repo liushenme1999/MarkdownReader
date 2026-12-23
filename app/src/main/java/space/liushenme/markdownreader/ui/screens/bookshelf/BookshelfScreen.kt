@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +93,7 @@ import space.liushenme.markdownreader.importing.BookImportSupport
 import space.liushenme.markdownreader.model.BookshelfLayoutMode
 import space.liushenme.markdownreader.navigation.AppRoutes
 import space.liushenme.markdownreader.ui.components.LiquidGlassIconButton
+import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import space.liushenme.markdownreader.data.local.entity.BookEntity
@@ -760,58 +762,65 @@ fun BookshelfScreen(
             }
 
             if (managementVisible) {
-                Surface(
+                Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth(),
-                    color = barBg,
-                    shadowElevation = 6.dp
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+                    LiquidGlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(32.dp),
+                        strong = true,
+                        shadowElevation = 16.dp,
                     ) {
-                        ManagementBarButton(
-                            icon = Icons.Default.DeleteOutline,
-                            label = stringResource(R.string.bookshelf_action_remove),
-                            onClick = { showRemoveConfirm = true }
-                        )
-                        ManagementBarButton(
-                            icon = Icons.Default.PushPin,
-                            label = stringResource(R.string.bookshelf_action_pin),
-                            onClick = {
-                                viewModel.togglePinForSelection(selectedIds, selectedProjectIds)
-                            }
-                        )
-                        ManagementBarButton(
-                            icon = Icons.Default.FavoriteBorder,
-                            label = stringResource(R.string.bookshelf_action_favorite),
-                            onClick = {
-                                viewModel.toggleFavoriteForSelection(
-                                    selectedIds,
-                                    selectedProjectIds,
-                                )
-                            }
-                        )
-                        ManagementBarButton(
-                            icon = Icons.Default.FolderSpecial,
-                            label = stringResource(R.string.bookshelf_action_group),
-                            onClick = {
-                                val selectedBooks = books.filter { it.id in selectedIds }
-                                val selectedProjects =
-                                    gitProjects.filter { it.id in selectedProjectIds }
-                                val groups = (
-                                    selectedBooks.map { it.shelfGroup } +
-                                        selectedProjects.map { it.shelfGroup }
-                                    ).distinct()
-                                groupInput = groups.singleOrNull().orEmpty()
-                                showGroupDialog = true
-                            }
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ManagementBarButton(
+                                icon = Icons.Default.DeleteOutline,
+                                label = stringResource(R.string.bookshelf_action_remove),
+                                onClick = { showRemoveConfirm = true }
+                            )
+                            ManagementBarButton(
+                                icon = Icons.Default.PushPin,
+                                label = stringResource(R.string.bookshelf_action_pin),
+                                onClick = {
+                                    viewModel.togglePinForSelection(selectedIds, selectedProjectIds)
+                                }
+                            )
+                            ManagementBarButton(
+                                icon = Icons.Default.FavoriteBorder,
+                                label = stringResource(R.string.bookshelf_action_favorite),
+                                onClick = {
+                                    viewModel.toggleFavoriteForSelection(
+                                        selectedIds,
+                                        selectedProjectIds,
+                                    )
+                                }
+                            )
+                            ManagementBarButton(
+                                icon = Icons.Default.FolderSpecial,
+                                label = stringResource(R.string.bookshelf_action_group),
+                                onClick = {
+                                    val selectedBooks = books.filter { it.id in selectedIds }
+                                    val selectedProjects =
+                                        gitProjects.filter { it.id in selectedProjectIds }
+                                    val groups = (
+                                        selectedBooks.map { it.shelfGroup } +
+                                            selectedProjects.map { it.shelfGroup }
+                                        ).distinct()
+                                    groupInput = groups.singleOrNull().orEmpty()
+                                    showGroupDialog = true
+                                }
+                            )
+                        }
                     }
                 }
             }

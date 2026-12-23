@@ -124,7 +124,7 @@
     <string name="bookshelf_exit_management_cd">退出管理</string>
     <string name="bookshelf_select_all">全选</string>
     <string name="bookshelf_deselect_all">全不选</string>
-    <string name="bookshelf_action_remove">移出书架</string>
+    <string name="bookshelf_action_remove">移除</string>
     <string name="bookshelf_action_pin">置顶</string>
     <string name="bookshelf_action_favorite">收藏</string>
     <string name="bookshelf_action_group">分组</string>

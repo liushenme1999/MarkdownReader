@@ -71,6 +71,7 @@ import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
 import java.text.SimpleDateFormat
 import java.io.File
 import java.util.*
+import space.liushenme.markdownreader.ui.components.LiquidGlassTapArea
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
@@ -82,8 +83,14 @@ internal fun ManagementBarButton(
     label: String,
     onClick: () -> Unit
 ) {
-    TextButton(onClick = onClick) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    LiquidGlassTapArea(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.height(2.dp))
             Text(label, style = MaterialTheme.typography.labelSmall)

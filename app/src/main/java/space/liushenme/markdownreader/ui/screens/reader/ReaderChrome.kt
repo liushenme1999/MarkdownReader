@@ -151,6 +151,9 @@ internal fun ReaderChrome(
                         // 沉浸模式会主动隐藏系统栏；唤出功能栏时必须按真实状态栏
                         // 高度留白，否则透明状态栏图标会与标题重叠。HyperOS
                         // 偶尔会把稳定 inset 报成 0，因此再以系统资源兜底。
+                        // 玻璃栏唤出时系统栏重新出现，状态栏区域要铺阅读页底色，不能露出
+                        // Activity 默认真白底（竖屏唤出菜单时曾出现顶部色带不一致）。
+                        .background(backgroundColor)
                         .height(stableStatusBarTopInset()),
                 )
                 Box(

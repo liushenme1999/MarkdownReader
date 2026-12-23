@@ -1,5 +1,6 @@
 package space.liushenme.markdownreader.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -8,13 +9,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -251,6 +259,112 @@ fun LiquidGlassToolbarIconButton(
             tint = tint,
             modifier = Modifier.size(size * 0.52f),
         )
+    }
+}
+
+/** Ripple-less press-responsive tap area used by custom glass buttons. */
+@Composable
+fun LiquidGlassTapArea(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    role: Role? = null,
+    shape: Shape = RoundedCornerShape(50),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val policy = LocalLiquidGlassPolicy.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && policy.motionEnabled) 0.93f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "liquidTapAreaPress",
+    )
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = role,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+/** Two-or-more option glass tab switcher with an animated tinted lens. */
+@Composable
+fun LiquidGlassTabSwitcher(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (labels.isEmpty()) return
+    LiquidGlassSurface(
+        modifier = modifier,
+        shape = LiquidGlassTokens.CapsuleShape,
+        strong = false,
+        shadowElevation = 6.dp,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(3.dp)) {
+            val slotWidth = maxWidth / labels.size
+            val lensOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex.coerceIn(0, labels.lastIndex),
+                animationSpec = spring(dampingRatio = 0.70f, stiffness = 420f),
+                label = "liquidTabLens",
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = lensOffset)
+                    .width(slotWidth)
+                    .height(42.dp)
+                    .clip(LiquidGlassTokens.CapsuleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+            )
+            androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth()) {
+                labels.forEachIndexed { index, label ->
+                    val selected = index == selectedIndex
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .selectable(
+                                selected = selected,
+                                interactionSource = interactionSource,
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onSelect(index) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            ),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

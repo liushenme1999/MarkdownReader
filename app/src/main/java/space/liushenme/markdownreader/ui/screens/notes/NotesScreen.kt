@@ -1,6 +1,7 @@
 package space.liushenme.markdownreader.ui.screens.notes
 
 import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassTabSwitcher
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -150,27 +151,18 @@ fun NotesScreen(
                 )
             }
 
-            // 标签页切换
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = {
-                        Text(
-                            stringResource(R.string.notes_tab_highlights, filteredHighlights.size)
-                        )
-                    }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = {
-                        Text(
-                            stringResource(R.string.notes_tab_bookmarks, filteredBookmarks.size)
-                        )
-                    }
-                )
-            }
+            // 标签页切换（玻璃分段控件）
+            LiquidGlassTabSwitcher(
+                labels = listOf(
+                    stringResource(R.string.notes_tab_highlights, filteredHighlights.size),
+                    stringResource(R.string.notes_tab_bookmarks, filteredBookmarks.size),
+                ),
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            )
 
             // 内容列表
             when (selectedTab) {
@@ -420,7 +412,9 @@ private fun HighlightCard(
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = if (offsetPx < -1f) 1f else 0f },
             contentAlignment = Alignment.CenterEnd
         ) {
             Box(
@@ -487,7 +481,7 @@ private fun HighlightCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
             )
         ) {
             Row(
@@ -592,7 +586,9 @@ private fun BookmarkCard(
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = if (offsetPx < -1f) 1f else 0f },
             contentAlignment = Alignment.CenterEnd
         ) {
             Box(
@@ -659,7 +655,7 @@ private fun BookmarkCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
             )
         ) {
             Row(

@@ -154,14 +154,7 @@ fun ShelfStyleTopBarBackground(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(
-                        backgroundColor.copy(alpha = 0.98f),
-                        backgroundColor.copy(alpha = 0.88f),
-                    ),
-                ),
-            ),
+            .background(backgroundColor),
     ) {
         content()
     }

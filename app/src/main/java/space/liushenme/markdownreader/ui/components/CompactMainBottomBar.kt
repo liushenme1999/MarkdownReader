@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -191,7 +192,14 @@ fun LiquidGlassMainNavigationRail(
     selectedIndex: Int,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp)) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
         LiquidGlassSurface(
             modifier = Modifier.width(68.dp),
             shape = LiquidGlassTokens.CapsuleShape,
