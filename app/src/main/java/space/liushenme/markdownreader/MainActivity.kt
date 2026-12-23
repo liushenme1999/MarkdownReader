@@ -216,10 +216,15 @@ private fun ApplySystemBarStyles(darkTheme: Boolean) {
 
     SideEffect {
         activity?.enableEdgeToEdge(
+            // 状态栏使用透明 scrim：各页自己铺底色（书架系有 ShelfStyleStatusBarBackdrop，
+            // 阅读页由玻璃顶栏区域的阅读纸色填充），否则阅读页顶部会露出书架灰底。
             statusBarStyle = if (darkTheme) {
-                SystemBarStyle.dark(statusDark)
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
             } else {
-                SystemBarStyle.light(statusLight, statusLight)
+                SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT,
+                )
             },
             navigationBarStyle = if (darkTheme) {
                 SystemBarStyle.dark(navDark)

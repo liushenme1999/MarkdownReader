@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -414,6 +415,7 @@ private fun HighlightCard(
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .clip(RoundedCornerShape(28.dp))
                 .graphicsLayer { alpha = if (offsetPx < -1f) 1f else 0f },
             contentAlignment = Alignment.CenterEnd
         ) {
@@ -421,7 +423,17 @@ private fun HighlightCard(
                 modifier = Modifier
                     .width(72.dp)
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.error),
+                    // 删除按钮为一个完整圆角块（四角与卡片同 28dp），避免只圆右侧两角。
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.88f),
+                                MaterialTheme.colorScheme.error,
+                            ),
+                        ),
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 val err = MaterialTheme.colorScheme.error
@@ -588,6 +600,7 @@ private fun BookmarkCard(
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .clip(RoundedCornerShape(28.dp))
                 .graphicsLayer { alpha = if (offsetPx < -1f) 1f else 0f },
             contentAlignment = Alignment.CenterEnd
         ) {
@@ -595,7 +608,17 @@ private fun BookmarkCard(
                 modifier = Modifier
                     .width(72.dp)
                     .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.error),
+                    // 删除按钮为一个完整圆角块（四角与卡片同 28dp），避免只圆右侧两角。
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.88f),
+                                MaterialTheme.colorScheme.error,
+                            ),
+                        ),
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 val err = MaterialTheme.colorScheme.error

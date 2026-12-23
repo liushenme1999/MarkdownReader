@@ -204,7 +204,10 @@ internal fun ReaderContainer(
                     onToc = onToc,
                     onBookmarks = onBookmarks,
                     onReadingSettings = onReadingSettings,
-                    modifier = Modifier.fillMaxSize(),
+                    // Above the legacy top-only status backdrop (zIndex 100). Without this the
+                    // backdrop draws after ReaderChrome and keeps painting chromeColor over the
+                    // page-coloured status strip while the immersive toolbar is visible.
+                    modifier = Modifier.fillMaxSize().zIndex(101f),
                 )
             }
         }
