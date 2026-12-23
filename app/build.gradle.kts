@@ -38,14 +38,14 @@ val releaseSigningConfigured = listOf(
 
 android {
     namespace = "space.liushenme.markdownreader"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "space.liushenme.markdownreader"
         minSdk = 24
         targetSdk = 35
-        versionCode = 56
-        versionName = "1.4.11"
+        versionCode = 57
+        versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -268,6 +268,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+
+    implementation(libs.haze)
 
     implementation(libs.androidx.navigation.compose)
 

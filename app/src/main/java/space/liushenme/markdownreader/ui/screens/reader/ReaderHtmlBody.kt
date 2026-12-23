@@ -60,7 +60,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Toc
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import space.liushenme.markdownreader.ui.components.LiquidGlassSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import space.liushenme.markdownreader.R
 
@@ -604,7 +604,7 @@ internal fun HtmlTocSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    LiquidGlassSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {

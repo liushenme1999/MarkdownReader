@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -224,7 +224,7 @@ fun GroupManagementScreen(
     }
 
     groupPendingEdit?.let { group ->
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { groupPendingEdit = null },
             title = { Text(stringResource(R.string.group_management_edit_title)) },
             text = {
@@ -259,7 +259,7 @@ fun GroupManagementScreen(
     }
 
     if (showAddDialog) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text(stringResource(R.string.group_management_add_title)) },
             text = {
@@ -294,7 +294,7 @@ fun GroupManagementScreen(
     }
 
     groupPendingDelete?.let { group ->
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { groupPendingDelete = null },
             title = { Text(stringResource(R.string.group_management_delete_title)) },
             text = {

@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,12 +56,11 @@ fun AppSearchField(
         }
     }
 
-    Surface(
+    LiquidGlassSurface(
         modifier = modifier,
         shape = shape,
-        color = bg,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
+        tint = MaterialTheme.colorScheme.surface,
+        shadowElevation = 3.dp,
     ) {
         Row(
             Modifier

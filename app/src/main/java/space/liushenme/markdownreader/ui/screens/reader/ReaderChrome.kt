@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -85,6 +86,9 @@ import space.liushenme.markdownreader.markdown.CodeHighlightTheme
 import space.liushenme.markdownreader.markdown.CodeOutline
 import space.liushenme.markdownreader.model.ReaderPageTurnMode
 import space.liushenme.markdownreader.ui.components.MarkdownInlineHtmlText
+import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
+import space.liushenme.markdownreader.ui.components.LiquidGlassToolbarIconButton
+import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 import space.liushenme.markdownreader.ui.components.iconTintForDeleteStrip
 import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
 import space.liushenme.markdownreader.ui.theme.ReadingTheme
@@ -140,33 +144,39 @@ internal fun ReaderChrome(
                 animationSpec = tween(300),
             ) + fadeOut(animationSpec = tween(300)),
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RectangleShape,
-                tonalElevation = 0.dp,
-                shadowElevation = 2.dp,
-                color = backgroundColor,
-            ) {
-                Column(
+            Column(Modifier.fillMaxWidth()) {
+                Spacer(
                     Modifier
                         .fillMaxWidth()
-                        .background(backgroundColor),
+                        // 沉浸模式会主动隐藏系统栏；唤出功能栏时必须按真实状态栏
+                        // 高度留白，否则透明状态栏图标会与标题重叠。HyperOS
+                        // 偶尔会把稳定 inset 报成 0，因此再以系统资源兜底。
+                        .height(stableStatusBarTopInset()),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Spacer(
-                        Modifier
+                    LiquidGlassSurface(
+                        modifier = Modifier
                             .fillMaxWidth()
-                            // 沉浸模式会主动隐藏系统栏；唤出功能栏时必须按真实状态栏
-                            // 高度留白，否则透明状态栏图标会与标题重叠。HyperOS
-                            // 偶尔会把稳定 inset 报成 0，因此再以系统资源兜底。
-                            .height(stableStatusBarTopInset()),
-                    )
-                    ReaderTopAppBar(
-                        title = title,
-                        chapterTitle = chapterTitle,
-                        onNavigateBack = onNavigateBack,
-                        theme = theme,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                            .widthIn(max = 860.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        tint = backgroundColor,
+                        dark = backgroundColor.luminance() < 0.45f,
+                        strong = true,
+                        shadowElevation = 16.dp,
+                    ) {
+                        ReaderTopAppBar(
+                            title = title,
+                            chapterTitle = chapterTitle,
+                            onNavigateBack = onNavigateBack,
+                            theme = theme,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -360,49 +370,49 @@ internal fun ReaderImmersiveBottomBar(
     onBookmarks: () -> Unit,
     onReadingSettings: () -> Unit,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        tonalElevation = 3.dp,
-        shadowElevation = 8.dp,
-        color = chromeBackground
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = stableNavigationBarBottomInset() + 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth(0.58f)
+                .widthIn(min = 240.dp, max = 320.dp),
+            shape = LiquidGlassTokens.CapsuleShape,
+            tint = chromeBackground,
+            dark = chromeBackground.luminance() < 0.45f,
+            strong = true,
+            shadowElevation = 16.dp,
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(ReaderImmersiveBottomBarHeight),
+                    .height(56.dp)
+                    .padding(horizontal = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-            val iconTint = theme.textColor
-            IconButton(onClick = onToc) {
-                Icon(
+                LiquidGlassToolbarIconButton(
                     imageVector = Icons.AutoMirrored.Filled.Toc,
                     contentDescription = stringResource(R.string.reader_chrome_toc_cd),
-                    tint = iconTint
+                    onClick = onToc,
+                    tint = theme.textColor,
                 )
-            }
-            IconButton(onClick = onBookmarks) {
-                Icon(
+                LiquidGlassToolbarIconButton(
                     imageVector = Icons.Default.Bookmark,
                     contentDescription = stringResource(R.string.reader_chrome_bookmark_cd),
-                    tint = iconTint
+                    onClick = onBookmarks,
+                    tint = theme.textColor,
                 )
-            }
-            IconButton(onClick = onReadingSettings) {
-                Icon(
+                LiquidGlassToolbarIconButton(
                     imageVector = Icons.Default.Settings,
                     contentDescription = stringResource(R.string.reader_chrome_settings_cd),
-                    tint = iconTint
+                    onClick = onReadingSettings,
+                    tint = theme.textColor,
                 )
             }
-            }
-            // 底栏背景延伸到屏幕底，图标区在导航条/小白条之上
-            Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(stableNavigationBarBottomInset())
-            )
         }
     }
 }
@@ -496,12 +506,12 @@ internal fun ReaderTopAppBar(
             }
         },
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back_cd),
-                )
-            }
+            LiquidGlassToolbarIconButton(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back_cd),
+                onClick = onNavigateBack,
+                tint = theme.textColor,
+            )
         }
     )
 }

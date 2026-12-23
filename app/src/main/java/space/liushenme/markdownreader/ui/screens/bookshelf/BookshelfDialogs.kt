@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +48,7 @@ internal fun BookshelfRemoveConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     var deleteCloudBackup by remember { mutableStateOf(false) }
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_remove_from_shelf_title)) },
         text = {
@@ -96,7 +96,7 @@ internal fun BookshelfGroupDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_set_group_title)) },
         text = {
@@ -242,7 +242,7 @@ internal fun BookshelfUrlImportDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_url_import_title)) },
         text = {
@@ -278,7 +278,7 @@ internal fun BookshelfGitHubImportDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_github_import_title)) },
         text = {
@@ -324,7 +324,7 @@ internal fun BookshelfGitCloneProgressDialog(
     detail: String,
     percent: Int,
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = {},
         title = { Text(stringResource(R.string.dialog_github_cloning_title)) },
         text = {

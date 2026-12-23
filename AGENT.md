@@ -212,3 +212,14 @@ adb shell am instrument -w -r \
 | `00-测试说明.txt`、`000/001-link-hit-test*.md` | 说明与链接命中专项 |
 
 新增格式时：**同时**补样本、补矩阵断言、更新本表。
+
+---
+
+## 10. Liquid Glass（1.5.0 起）设计约束
+
+- 玻璃只用于**导航 / 控件 / 弹层**（底栏、工具栏、按钮、卡片、Sheet、Dialog、Popup）；正文、书封、代码块、PDF 页面和图表保持不透明，不套玻璃。
+- 统一使用 `ui/components/LiquidGlass.kt` 的 `LiquidGlassSurface` / `LiquidGlassIconButton` / `LiquidGlassButton` 与 `ui/theme/glass/LiquidGlassTokens.kt`，不要在页面里新写一把 `RoundedCornerShape + Color.White.copy(alpha=…)` 魔法数。
+- 同一层级不要玻璃叠玻璃；一个 Haze source 只对应一个浮层玻璃，页面内卡片用默认的静态 sheen/rim（不要给列表里每张卡片加 `hazeEffect`）。
+- 弹窗 / ModalBottomSheet / Popup 使用 `LiquidGlassAlertDialog` / `LiquidGlassSheet` / `LiquidGlassDialogWindowBlur`，它们会统一做 API 31+ 的窗口背景模糊与清理；不要再手写一份。
+- 必须保留无障碍语义（Role、selected、contentDescription、≥48dp 点击区）与降级：API < 31、省电模式、系统动画缩放为 0 时使用静态玻璃/无动效版本。
+- 动效只用 `graphicsLayer` 的缩放/位移动画，不能改变阅读页测量、滚动、选区与分页行为；新增玻璃控件后要复测 how-agentic/chapter01 的下滑流畅性。

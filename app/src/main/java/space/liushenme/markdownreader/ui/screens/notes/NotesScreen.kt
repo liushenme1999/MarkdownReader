@@ -1,5 +1,6 @@
 package space.liushenme.markdownreader.ui.screens.notes
 
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -484,9 +485,9 @@ private fun HighlightCard(
                     )
                 },
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
             )
         ) {
             Row(
@@ -656,9 +657,9 @@ private fun BookmarkCard(
                     )
                 },
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
             )
         ) {
             Row(
@@ -817,7 +818,7 @@ private fun ExportDialog(
     onExportJson: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.export_dialog_title)) },
         text = {

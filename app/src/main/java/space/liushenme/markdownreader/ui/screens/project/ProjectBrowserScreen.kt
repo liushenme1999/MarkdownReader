@@ -37,7 +37,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -341,7 +341,7 @@ fun ProjectBrowserScreen(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.git_project_delete_title)) },
             text = {
@@ -375,7 +375,7 @@ fun ProjectBrowserScreen(
 
     if (showBranchDialog) {
         val currentBranch = project?.defaultBranch.orEmpty()
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = {
                 if (!busy) showBranchDialog = false
             },

@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -57,8 +58,14 @@ import space.liushenme.markdownreader.data.repository.PrivacyConsentRepository
 import space.liushenme.markdownreader.navigation.MarkdownLinkNavigation
 import space.liushenme.markdownreader.ui.screens.consent.PrivacyConsentScreen
 import space.liushenme.markdownreader.ui.screens.consent.PrivacyConsentViewModel
-import space.liushenme.markdownreader.ui.components.CompactMainBottomBar
-import space.liushenme.markdownreader.ui.components.CompactMainBottomNavItem
+import space.liushenme.markdownreader.ui.components.LiquidGlassMainBottomBar
+import space.liushenme.markdownreader.ui.components.LiquidGlassMainNavigationRail
+import space.liushenme.markdownreader.ui.components.LiquidGlassNavItem
+import space.liushenme.markdownreader.ui.components.LocalLiquidGlassState
+import space.liushenme.markdownreader.ui.theme.glass.rememberLiquidGlassPolicy
+import space.liushenme.markdownreader.ui.theme.glass.LocalLiquidGlassPolicy
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import space.liushenme.markdownreader.ui.components.ExternalLinkWarningDialog
 import space.liushenme.markdownreader.ui.components.ShelfStyleStatusBarBackdrop
 import space.liushenme.markdownreader.ui.components.ShelfStyleStatusBarEffect
@@ -247,6 +254,39 @@ private fun MainAppContent(
     if (usesShelfStyleChrome) {
         ShelfStyleStatusBarEffect(shelfPageBg)
     }
+    val glassPolicy = rememberLiquidGlassPolicy()
+    val hazeState = rememberHazeState(blurEnabled = glassPolicy.blurEnabled)
+    val shelfTabLabel = stringResource(R.string.nav_bookshelf)
+    val profileTabLabel = stringResource(R.string.nav_profile)
+    val navItems = listOf(
+        LiquidGlassNavItem(
+            icon = Icons.AutoMirrored.Filled.MenuBook,
+            label = shelfTabLabel,
+            onClick = {
+                navController.navigate(AppRoutes.BOOKSHELF) {
+                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+        ),
+        LiquidGlassNavItem(
+            icon = Icons.Default.Person,
+            label = profileTabLabel,
+            onClick = {
+                navController.navigate(AppRoutes.PROFILE) {
+                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+        ),
+    )
+    val navSelectedIndex = if (currentRoute == AppRoutes.PROFILE) 1 else 0
+    CompositionLocalProvider(
+        LocalLiquidGlassPolicy provides glassPolicy,
+        LocalLiquidGlassState provides hazeState,
+    ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = if (usesShelfStyleChrome) {
@@ -267,40 +307,6 @@ private fun MainAppContent(
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
-                bottomBar = {
-                    if (showBottomBar) {
-                        CompactMainBottomBar {
-                            CompactMainBottomNavItem(
-                                selected = currentRoute == AppRoutes.BOOKSHELF,
-                                onClick = {
-                                    navController.navigate(AppRoutes.BOOKSHELF) {
-                                        popUpTo(navController.graph.startDestinationId) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = Icons.AutoMirrored.Filled.MenuBook,
-                                label = stringResource(R.string.nav_bookshelf),
-                            )
-                            CompactMainBottomNavItem(
-                                selected = currentRoute == AppRoutes.PROFILE,
-                                onClick = {
-                                    navController.navigate(AppRoutes.PROFILE) {
-                                        popUpTo(navController.graph.startDestinationId) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = Icons.Default.Person,
-                                label = stringResource(R.string.nav_profile),
-                            )
-                        }
-                    }
-                },
             ) { paddingValues ->
                 val useMainScaffoldInsets = currentRoute in AppRoutes.shelfStyleRoutes
                 val layoutDirection = LocalLayoutDirection.current
@@ -316,12 +322,12 @@ private fun MainAppContent(
                         },
                         top = paddingValues.calculateTopPadding(),
                         end = paddingValues.calculateEndPadding(layoutDirection),
-                        bottom = if (
-                            bookshelfHideBottomNav && currentRoute == AppRoutes.BOOKSHELF
-                        ) {
-                            0.dp
-                        } else {
-                            paddingValues.calculateBottomPadding()
+                        bottom = when {
+                            // The floating glass tab bar overlays the page; the list itself
+                            // reserves clearance so the last item can scroll above it.
+                            bookshelfHideBottomNav && currentRoute == AppRoutes.BOOKSHELF -> 0.dp
+                            showBottomBar -> 0.dp
+                            else -> paddingValues.calculateBottomPadding()
                         },
                     )
                 } else {
@@ -329,59 +335,29 @@ private fun MainAppContent(
                 }
                 Row(modifier = Modifier.fillMaxSize()) {
                     if (showRail) {
-                        NavigationRail(
-                            containerColor = if (usesShelfStyleChrome) {
-                                shelfPageBg
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ) {
-                            NavigationRailItem(
-                                selected = currentRoute == AppRoutes.BOOKSHELF,
-                                onClick = {
-                                    navController.navigate(AppRoutes.BOOKSHELF) {
-                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    androidx.compose.material3.Icon(
-                                        Icons.AutoMirrored.Filled.MenuBook,
-                                        contentDescription = stringResource(R.string.nav_bookshelf),
-                                    )
-                                },
-                                label = { Text(stringResource(R.string.nav_bookshelf)) },
-                            )
-                            NavigationRailItem(
-                                selected = currentRoute == AppRoutes.PROFILE,
-                                onClick = {
-                                    navController.navigate(AppRoutes.PROFILE) {
-                                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    androidx.compose.material3.Icon(
-                                        Icons.Default.Person,
-                                        contentDescription = stringResource(R.string.nav_profile),
-                                    )
-                                },
-                                label = { Text(stringResource(R.string.nav_profile)) },
-                            )
-                        }
+                        LiquidGlassMainNavigationRail(
+                            items = navItems,
+                            selectedIndex = navSelectedIndex,
+                        )
                     }
                     AppNavHost(
                         navController = navController,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(navHostPadding),
+                            .padding(navHostPadding)
+                            .hazeSource(hazeState),
                         pendingOpenUri = pendingOpenUri,
                         onPendingExternalUriConsumed = onPendingOpenUriConsumed,
                         onSelectionModeChange = { bookshelfHideBottomNav = it },
                     )
                 }
+            }
+            if (showBottomBar) {
+                LiquidGlassMainBottomBar(
+                    items = navItems,
+                    selectedIndex = navSelectedIndex,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             if (usesShelfStyleChrome) {
                 ShelfStyleStatusBarBackdrop(
@@ -403,44 +379,30 @@ private fun MainAppContent(
             }
         }
     }
+    }
 }
 
 @Preview(showBackground = true, name = "主导航底栏")
 @Composable
 private fun MainBottomNavigationPreview() {
     MarkdownReaderTheme {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                CompactMainBottomBar {
-                    CompactMainBottomNavItem(
-                        selected = true,
-                        onClick = { },
+        Box(modifier = Modifier.fillMaxSize()) {
+            LiquidGlassMainBottomBar(
+                items = listOf(
+                    LiquidGlassNavItem(
                         icon = Icons.AutoMirrored.Filled.MenuBook,
                         label = stringResource(R.string.nav_bookshelf),
-                    )
-                    CompactMainBottomNavItem(
-                        selected = false,
-                        onClick = { },
+                        onClick = {},
+                    ),
+                    LiquidGlassNavItem(
                         icon = Icons.Default.Person,
                         label = stringResource(R.string.nav_profile),
-                    )
-                }
-            },
-        ) { paddingValues ->
-            Surface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                color = MaterialTheme.colorScheme.background,
-            ) {
-                Text(
-                    text = "（NavHost 仅在运行时显示）",
-                    modifier = Modifier.padding(24.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                        onClick = {},
+                    ),
+                ),
+                selectedIndex = 0,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }

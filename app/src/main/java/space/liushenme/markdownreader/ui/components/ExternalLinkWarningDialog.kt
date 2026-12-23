@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,7 +29,7 @@ fun ExternalLinkWarningDialog(
     val context = LocalContext.current
     val copiedMessage = stringResource(R.string.external_link_warning_copied)
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.external_link_warning_title)) },
         text = {

@@ -22,7 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -110,7 +110,7 @@ fun BackupRestoreScreen(
     }
 
     if (restoreCandidates != null) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { if (!busy) viewModel.dismissRestoreDialog() },
             title = { Text(stringResource(R.string.backup_restore_pick_title)) },
             text = {
@@ -136,7 +136,7 @@ fun BackupRestoreScreen(
     }
 
     if (missingContentCount > 0) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { if (!busy) missingContentCount = 0 },
             title = { Text(stringResource(R.string.backup_missing_content_title)) },
             text = {

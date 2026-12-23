@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -258,7 +258,7 @@ fun ReadingStyleSettingsBlock(
         modifier = modifier,
     )
     if (showResetAllConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showResetAllConfirm = false },
             title = { Text(stringResource(R.string.reader_style_reset_all_title)) },
             text = {

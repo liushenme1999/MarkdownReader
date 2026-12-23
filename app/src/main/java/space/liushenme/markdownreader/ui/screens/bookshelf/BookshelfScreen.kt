@@ -91,6 +91,7 @@ import space.liushenme.markdownreader.data.local.entity.isSystemGroup
 import space.liushenme.markdownreader.importing.BookImportSupport
 import space.liushenme.markdownreader.model.BookshelfLayoutMode
 import space.liushenme.markdownreader.navigation.AppRoutes
+import space.liushenme.markdownreader.ui.components.LiquidGlassIconButton
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import space.liushenme.markdownreader.data.local.entity.BookEntity
@@ -311,7 +312,7 @@ fun BookshelfScreen(
 
     val barBg = MaterialTheme.colorScheme.surface
     val managementVisible = selectionMode && selectionCount > 0
-    val gridBottomPadding = 96.dp + if (managementVisible) 80.dp else 0.dp
+    val gridBottomPadding = 116.dp + if (managementVisible) 80.dp else 0.dp
 
     LaunchedEffect(selectionMode) {
         onSelectionModeChange(selectionMode)
@@ -411,23 +412,19 @@ fun BookshelfScreen(
                             onSelect = { selectedGroup = it },
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(
+                        LiquidGlassIconButton(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = stringResource(R.string.bookshelf_search_cd),
                             onClick = {
                                 navController.navigate(AppRoutes.BOOKSHELF_SEARCH)
-                            }
-                        ) {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = stringResource(R.string.bookshelf_search_cd),
-                            )
-                        }
+                            },
+                        )
                         Box {
-                            IconButton(onClick = { moreMenuExpanded = true }) {
-                                Icon(
-                                    Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.bookshelf_more_cd),
-                                )
-                            }
+                            LiquidGlassIconButton(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(R.string.bookshelf_more_cd),
+                                onClick = { moreMenuExpanded = true },
+                            )
                             DropdownMenu(
                                 expanded = moreMenuExpanded,
                                 onDismissRequest = { moreMenuExpanded = false },

@@ -4,18 +4,35 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
-## [1.4.11] - 2026-12-23
+## [1.5.0] - 2026-12-23
+
+### 新增 · Liquid Glass 视觉与交互
+- 书架 / 我的页底部导航改为**悬浮玻璃胶囊**（选中项为可滑动的 tinted lens，弹簧过渡、按压缩放），
+  内容从导航下方滚过；横屏 NavigationRail 同步为悬浮玻璃轨道
+- 阅读页沉浸式顶栏（返回 / 标题 / 进度）与底部三按钮工具栏改为悬浮玻璃胶囊；
+  目录、书签、阅读设置、字体、阅读样式、HTML 目录等底部弹层统一玻璃容器并应用窗口背景模糊
+- 全部 `AlertDialog` 切到统一的 `LiquidGlassAlertDialog`（连续圆角、镜面高光、描边、模糊背景）；
+  搜索结果 / 书架操作按钮、搜索框、个人页数据卡与菜单卡等使用同一套玻璃 token
+- 交互：按下缩放 + 弹簧回弹、无 Material ripple；Tab 指示器滑动/拉伸；API < 31、省电模式、
+  系统动画缩放 0 时自动降级为静态玻璃/无动效；Haze backdrop blur 仅用于主导航悬浮层
+- 新增 `LiquidGlassSurface` / `LiquidGlassIconButton` / `LiquidGlassButton` / `LiquidGlassSheet` /
+  `LiquidGlassAlertDialog` 等共享组件与 `LiquidGlassTokens`；`compileSdk` 35 → 36（Haze 传递依赖要求），
+  `targetSdk` 仍为 35；依赖 `dev.chrisbanes.haze:haze:1.7.2`
+- 回归保护：阅读页的测量、滚动惯性、扩窗加载、选区和分页逻辑均未改动
 
 ### 修复
 - **代码框里的 `==` 被当成高亮语法**（`==…==` → `<mark>`），
   例如 Python 代码 `if name == "read_document" ... == {"name"}` 被渲染成 `<mark>` / `</mark>` 标签
-  - `expandHighlight` 现在会跳过围栏代码块（``` 与 ~~~、含引用块里的围栏）和行内代码 span，
+  - `expandHighlight` 现在跳过围栏代码块（``` 与 ~~~、含引用块里的围栏）和行内代码 span，
     只转换普通正文里的 `==高亮==`
 
 ### 测试
-- 新增 `expandHighlight_skipsFencedCodeBlockComparisons` / `skipsInlineCodeSpan` / `skipsTildeFence` /
-  `skipsFenceInsideBlockquote` / `prepare_doesNotTurnCodeComparisonsIntoMarkTags`
-- 全量单测 730 例、detekt 通过
+- 新增 `LiquidGlassPolicyTest`：API 级别 / 省电 / 动画缩放降级规则
+- 新增 `MarkdownPreprocessorTest` 5 例：fenced Python 比较运算、行内 code、~~~ 围栏、引用块内围栏、
+  `prepare` 全流程不产生 `<mark>`
+- 全量单测 732 例、detekt 通过
+- 平板实测：玻璃底栏 / 我的页 / 阅读工具栏 / 设置弹层 / 清理缓存对话框正常显示，
+  设置弹层与对话框背景模糊生效；代码框 `if name == "read_document"` 正常显示、正文 `==高亮==` 仍生效
 
 ## [1.4.10] - 2026-12-21
 

@@ -1,5 +1,6 @@
 package space.liushenme.markdownreader.ui.screens.profile
 
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
+import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -66,7 +69,7 @@ fun ProfileScreen(
 
     // 清理缓存确认对话框
     if (showClearCacheDialog) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showClearCacheDialog = false },
             icon = {
                 Icon(
@@ -187,19 +190,11 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ========== 阅读数据概览卡片（点击进入阅读统计）==========
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 3.dp,
-                        shape = RoundedCornerShape(16.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.06f),
-                        spotColor = Color.Black.copy(alpha = 0.08f)
-                    )
-                    .clickable { navController.navigate(AppRoutes.STATISTICS) },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = LiquidGlassTokens.CardShape,
+                shadowElevation = 10.dp,
+                onClick = { navController.navigate(AppRoutes.STATISTICS) },
             ) {
                 val overviewScroll = rememberScrollState()
                 Row(
@@ -267,18 +262,10 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ========== 功能菜单区域 ==========
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 2.dp,
-                        shape = RoundedCornerShape(16.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.04f),
-                        spotColor = Color.Black.copy(alpha = 0.05f)
-                    ),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = LiquidGlassTokens.CardShape,
+                shadowElevation = 10.dp,
             ) {
                 Column {
                     // 笔记管理
@@ -339,18 +326,10 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // ========== 更多选项区域 ==========
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 2.dp,
-                        shape = RoundedCornerShape(16.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.04f),
-                        spotColor = Color.Black.copy(alpha = 0.05f)
-                    ),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = LiquidGlassTokens.CardShape,
+                shadowElevation = 10.dp,
             ) {
                 Column {
                     ProfileMenuItem(
@@ -383,7 +362,8 @@ fun ProfileScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            // Clearance for the floating glass navigation bar.
+            Spacer(modifier = Modifier.height(104.dp))
         }
     }
 }
@@ -544,7 +524,7 @@ private fun SingleChoiceDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {

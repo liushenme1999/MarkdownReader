@@ -1,5 +1,7 @@
 package space.liushenme.markdownreader.ui.screens.reader
 
+import space.liushenme.markdownreader.ui.components.LiquidGlassSheet
+
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
@@ -247,7 +249,7 @@ internal fun ReaderPageTurnSheet(
     onModeSelected: (ReaderPageTurnMode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    LiquidGlassSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -1,5 +1,7 @@
 package space.liushenme.markdownreader.ui.screens.reader
 
+import space.liushenme.markdownreader.ui.components.LiquidGlassSheet
+
 import android.app.Activity
 import android.content.Context
 import android.text.Spannable
@@ -128,7 +130,7 @@ internal fun ReaderFontSheet(
     onLineSpacingChange: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassSheet(
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -211,7 +213,7 @@ internal fun ReaderSettingsSheet(
     onPageTurnModeChange: (ReaderPageTurnMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    LiquidGlassSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -413,7 +415,7 @@ internal fun BookmarksSheet(
         revealedHighlightId = null
     }
 
-    ModalBottomSheet(
+    LiquidGlassSheet(
         onDismissRequest = onDismiss,
         // 半屏/全屏两段式在列表滚到底继续上滑时会先展开再回弹，看起来就是抖动。
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -567,7 +569,7 @@ internal fun TocSheet(
         }
     }
 
-    ModalBottomSheet(
+    LiquidGlassSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {

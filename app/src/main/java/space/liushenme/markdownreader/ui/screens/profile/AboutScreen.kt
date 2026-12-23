@@ -22,7 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -101,7 +101,7 @@ fun AboutScreen(
 
     val pending = availableUpdate
     if (showUpdateDialog && pending != null) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { viewModel.dismissUpdateDialog() },
             title = { Text(stringResource(R.string.about_update_found_title)) },
             text = {
@@ -130,7 +130,7 @@ fun AboutScreen(
     }
 
     if (showCrashLogDialog && crashLogText != null) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showCrashLogDialog = false },
             title = { Text(stringResource(R.string.about_crash_log_title)) },
             text = {

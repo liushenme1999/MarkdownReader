@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -152,7 +154,14 @@ fun ShelfStyleTopBarBackground(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(backgroundColor),
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        backgroundColor.copy(alpha = 0.98f),
+                        backgroundColor.copy(alpha = 0.88f),
+                    ),
+                ),
+            ),
     ) {
         content()
     }
@@ -179,12 +188,12 @@ fun ShelfStyleTopAppBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back_cd),
-                )
-            }
+            LiquidGlassIconButton(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back_cd),
+                onClick = onNavigateBack,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
