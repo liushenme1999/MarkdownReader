@@ -58,7 +58,6 @@ fun NotesScreen(
     var showExportDialog by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedBookTitle by remember { mutableStateOf<String?>(null) }
-    var selectedHighlightColor by remember { mutableStateOf<Int?>(null) }
 
     val pageBg = shelfStylePageBackground()
 
@@ -67,23 +66,13 @@ fun NotesScreen(
             .distinct()
             .sorted()
     }
-    val availableHighlightColors = remember(highlights) {
-        highlights.map { it.highlight.color }.distinct()
-    }
-
     // 根据搜索关键词过滤数据
-    val filteredHighlights = remember(
-        highlights,
-        searchQuery,
-        selectedBookTitle,
-        selectedHighlightColor,
-    ) {
+    val filteredHighlights = remember(highlights, searchQuery, selectedBookTitle) {
         highlights.filter {
             (searchQuery.isBlank() ||
                 it.highlight.highlightedText.contains(searchQuery, ignoreCase = true) ||
                 it.bookTitle.contains(searchQuery, ignoreCase = true)) &&
-                (selectedBookTitle == null || it.bookTitle == selectedBookTitle) &&
-                (selectedHighlightColor == null || it.highlight.color == selectedHighlightColor)
+                (selectedBookTitle == null || it.bookTitle == selectedBookTitle)
         }
     }
 
@@ -142,16 +131,6 @@ fun NotesScreen(
                 selectedValue = selectedBookTitle,
                 onSelect = { selectedBookTitle = it },
             )
-            if (selectedTab == 0 && availableHighlightColors.isNotEmpty()) {
-                ColorFilterChipRow(
-                    title = stringResource(R.string.notes_filter_colors),
-                    allLabel = stringResource(R.string.notes_filter_all_colors),
-                    colors = availableHighlightColors,
-                    selectedColor = selectedHighlightColor,
-                    onSelect = { selectedHighlightColor = it },
-                )
-            }
-
             // 标签页切换（玻璃分段控件）
             LiquidGlassTabSwitcher(
                 labels = listOf(
@@ -256,50 +235,6 @@ private fun FilterChipRow(
                 onClick = { onSelect(value) },
                 label = {
                     Text(value, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-            )
-        }
-    }
-    Spacer(modifier = Modifier.height(4.dp))
-}
-
-@Composable
-private fun ColorFilterChipRow(
-    title: String,
-    allLabel: String,
-    colors: List<Int>,
-    selectedColor: Int?,
-    onSelect: (Int?) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FilterChip(
-            selected = selectedColor == null,
-            onClick = { onSelect(null) },
-            label = { Text(allLabel) },
-        )
-        colors.forEach { colorArgb ->
-            FilterChip(
-                selected = selectedColor == colorArgb,
-                onClick = { onSelect(colorArgb) },
-                label = {
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(colorArgb)),
-                    )
                 },
             )
         }
@@ -547,6 +482,8 @@ private fun HighlightCard(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium
                         ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
@@ -564,7 +501,9 @@ private fun HighlightCard(
                                 highlight.highlight.note.orEmpty(),
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -719,7 +658,7 @@ private fun BookmarkCard(
                     Text(
                         text = bookmark.bookmark.previewText,
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 3,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
 
@@ -732,6 +671,8 @@ private fun BookmarkCard(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(

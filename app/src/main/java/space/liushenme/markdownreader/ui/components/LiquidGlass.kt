@@ -75,9 +75,9 @@ fun rememberLiquidGlassStyle(
 }
 
 /** Glass sheen + 1dp specular rim; drawn inside the clipped shape. */
-private fun Modifier.liquidGlassPolish(shape: Shape, dark: Boolean): Modifier =
-    this
-        .background(
+private fun Modifier.liquidGlassPolish(shape: Shape, dark: Boolean, sheen: Boolean): Modifier {
+    val withSheen = if (sheen) {
+        background(
             Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = if (dark) 0.10f else 0.22f),
@@ -87,17 +87,21 @@ private fun Modifier.liquidGlassPolish(shape: Shape, dark: Boolean): Modifier =
             ),
             shape,
         )
-        .border(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    LiquidGlassTokens.rimLight(dark),
-                    Color.White.copy(alpha = if (dark) 0.07f else 0.16f),
-                    LiquidGlassTokens.rimShadow(dark),
-                ),
+    } else {
+        this
+    }
+    return withSheen.border(
+        width = 1.dp,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                LiquidGlassTokens.rimLight(dark),
+                Color.White.copy(alpha = if (dark) 0.07f else 0.16f),
+                LiquidGlassTokens.rimShadow(dark),
             ),
-            shape = shape,
-        )
+        ),
+        shape = shape,
+    )
+}
 
 private fun Modifier.liquidGlassPress(scale: Float): Modifier =
     graphicsLayer {
@@ -121,6 +125,7 @@ fun LiquidGlassSurface(
     dark: Boolean = appInDarkTheme(),
     strong: Boolean = false,
     blur: Boolean = false,
+    sheen: Boolean = true,
     shadowElevation: Dp = 10.dp,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onClick: (() -> Unit)? = null,
@@ -174,7 +179,7 @@ fun LiquidGlassSurface(
                 spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.16f),
             )
             .then(glass)
-            .then(Modifier.liquidGlassPolish(shape, dark))
+            .then(Modifier.liquidGlassPolish(shape, dark, sheen))
             .then(clickModifier)
             .padding(contentPadding),
         content = content,

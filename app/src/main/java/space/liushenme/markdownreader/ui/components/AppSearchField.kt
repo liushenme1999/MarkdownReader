@@ -1,6 +1,10 @@
 package space.liushenme.markdownreader.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,11 +60,19 @@ fun AppSearchField(
         }
     }
 
-    LiquidGlassSurface(
-        modifier = modifier,
-        shape = shape,
-        tint = MaterialTheme.colorScheme.surface,
-        shadowElevation = 3.dp,
+    // Plain tinted capsule: no sheen / shadow layer here. On the large light search field
+    // those glass highlights produced a visible bright pill-shaped band behind the placeholder.
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+            )
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.55f),
+                shape = shape,
+            ),
     ) {
         Row(
             Modifier
