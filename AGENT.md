@@ -13,7 +13,7 @@
 | applicationId | `space.liushenme.markdownreader` |
 | 测试包 | `space.liushenme.markdownreader.test` |
 | 技术栈 | Kotlin + Compose + Hilt + Room + DataStore；Markwon 渲染 Markdown |
-| SDK | minSdk 24 / targetSdk 35 / compileSdk 35 |
+| SDK | minSdk 24 / targetSdk 35 / compileSdk 36 |
 | 版本号位置 | `app/build.gradle.kts` 的 `versionCode` / `versionName` |
 | Release 签名 | `local.properties` 的 `RELEASE_STORE_FILE/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`（不入库） |
 | APK 命名 | `${apkBaseName}_${buildType}_${versionName}.apk`，`renameReleaseApk` 任务会把产物改名并复制到 `app/release/`，同时删掉旧版本包 |
