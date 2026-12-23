@@ -324,4 +324,65 @@ class MarkdownPreprocessorTest {
         val out = MarkdownPreprocessor.prepare(md, context)
         assertTrue(out.contains("**核心概念：**\n\n| 概念 | 解释 |"))
     }
+
+    @Test
+    fun expandHighlight_skipsFencedCodeBlockComparisons() {
+        val md = """
+            正文 ==强调==
+
+            ```python
+            def run_tool(call, search_client, counts):
+                if counts["tools"] >= 8:
+                    raise RuntimeError("已达到工具调用上限")
+                if name == "read_document" and isinstance(args, dict) and set(args) == {"name"}:
+                    pass
+                return name == "search_web"
+            ```
+
+            结尾 ==也强调==
+        """.trimIndent()
+        val out = MarkdownPreprocessor.expandHighlight(md)
+        assertTrue(out.contains("<mark>强调</mark>"))
+        assertTrue(out.contains("<mark>也强调</mark>"))
+        assertTrue(out.contains("""if name == "read_document" and isinstance(args, dict) and set(args) == {"name"}"""))
+        assertTrue(out.contains("return name == \"search_web\""))
+        assertFalse(out.contains("&lt;mark"))
+    }
+
+    @Test
+    fun expandHighlight_skipsInlineCodeSpan() {
+        val md = "比较用 `a == b == c`，高亮用 ==重点==。"
+        val out = MarkdownPreprocessor.expandHighlight(md)
+        assertTrue(out.contains("`a == b == c`"))
+        assertTrue(out.contains("<mark>重点</mark>"))
+    }
+
+    @Test
+    fun expandHighlight_skipsTildeFence() {
+        val md = "~~~python\na == b\n~~~\n==高亮=="
+        val out = MarkdownPreprocessor.expandHighlight(md)
+        assertTrue(out.contains("a == b"))
+        assertTrue(out.contains("<mark>高亮</mark>"))
+    }
+
+    @Test
+    fun expandHighlight_skipsFenceInsideBlockquote() {
+        val md = "> ```python\n> if a == b and c == d:\n>     pass\n> ```\n\n> 正文 ==强调==\n"
+        val out = MarkdownPreprocessor.expandHighlight(md)
+        assertTrue(out.contains("> if a == b and c == d:"))
+        assertTrue(out.contains("> 正文 <mark>强调</mark>"))
+    }
+
+    @Test
+    fun prepare_doesNotTurnCodeComparisonsIntoMarkTags() {
+        val md = """
+            ```python
+            if name == "read_document" and set(args) == {"name"}:
+                pass
+            ```
+        """.trimIndent()
+        val out = MarkdownPreprocessor.prepare(md, context)
+        assertTrue(out.contains("if name == \"read_document\" and set(args) == {\"name\"}:"))
+        assertFalse(out.contains("<mark>"))
+    }
 }

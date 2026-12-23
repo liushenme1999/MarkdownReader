@@ -466,16 +466,140 @@ object MarkdownPreprocessor {
         return !raw.startsWith(" ") && !raw.startsWith("\t")
     }
 
-    /** `==高亮==` → `<mark>`（由 [ReaderHtmlPlugin] 渲染）。 */
+    /**
+     * `==高亮==` → `<mark>`（由 [ReaderHtmlPlugin] 渲染）。
+     *
+     * 只在普通正文里转换：围栏代码块（``` / ~~~）与行内代码里的 `==` 是代码语法，
+     * 比如 Python 的 `if name == "read_document"`，不能当高亮、更不能变成 `<mark>` 标签。
+     */
     internal fun expandHighlight(markdown: String): String {
         if (!markdown.contains("==")) return markdown
-        return Regex("""==([^=\n][^=\n]*?)==""").replace(markdown) { match ->
+        val lines = markdown.split('\n')
+        val out = StringBuilder(markdown.length + 32)
+        var fenceChar = '\u0000'
+        var fenceLength = 0
+        for ((index, line) in lines.withIndex()) {
+            if (fenceChar == '\u0000') {
+                val opening = fenceOpening(line)
+                if (opening != null) {
+                    fenceChar = opening.first
+                    fenceLength = opening.second
+                    out.append(line)
+                } else {
+                    out.append(expandHighlightInLine(line))
+                }
+            } else {
+                out.append(line)
+                if (isFenceClosing(line, fenceChar, fenceLength)) fenceChar = '\u0000'
+            }
+            if (index != lines.lastIndex) out.append('\n')
+        }
+        return out.toString()
+    }
+
+    /** 去掉行首的引用标记（`> ` / `> > ` 等），让引用块里的代码围栏也能被识别。 */
+    private fun stripBlockquotePrefix(line: String): String {
+        var start = 0
+        while (start < line.length) {
+            var i = start
+            var spaces = 0
+            while (i < line.length && line[i] == ' ' && spaces < 3) {
+                i++
+                spaces++
+            }
+            if (i < line.length && line[i] == '>') {
+                start = i + 1
+                if (start < line.length && line[start] == ' ') start++
+            } else {
+                break
+            }
+        }
+        return line.substring(start)
+    }
+
+    /** 行首（最多 3 个空格缩进）的 ``` / ~~~ 围栏，返回围栏字符与长度。 */
+    private fun fenceOpening(line: String): Pair<Char, Int>? {
+        val candidate = stripBlockquotePrefix(line)
+        var spaces = 0
+        while (spaces < candidate.length && candidate[spaces] == ' ') spaces++
+        if (spaces > 3 || spaces >= candidate.length) return null
+        val ch = candidate[spaces]
+        if (ch != '`' && ch != '~') return null
+        var end = spaces
+        while (end < candidate.length && candidate[end] == ch) end++
+        val length = end - spaces
+        if (length < 3) return null
+        // CommonMark：反引号围栏的 info string 里不能再出现反引号
+        if (ch == '`' && candidate.indexOf('`', end) >= 0) return null
+        return ch to length
+    }
+
+    private fun isFenceClosing(line: String, ch: Char, minLength: Int): Boolean {
+        val candidate = stripBlockquotePrefix(line)
+        var spaces = 0
+        while (spaces < candidate.length && candidate[spaces] == ' ') spaces++
+        if (spaces > 3) return false
+        var end = spaces
+        while (end < candidate.length && candidate[end] == ch) end++
+        if (end - spaces < minLength) return false
+        return candidate.substring(end).trim().isEmpty()
+    }
+
+    private val HIGHLIGHT = Regex("""==([^=\n][^=\n]*?)==""")
+
+    private fun applyHighlight(text: String): String {
+        if (!text.contains("==")) return text
+        return HIGHLIGHT.replace(text) { match ->
             val inner = match.groupValues[1]
                 .replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
             "<mark>$inner</mark>"
         }
+    }
+
+    /** 行内 code span（任意长度的反引号串）里的 `==` 不参与高亮。 */
+    private fun expandHighlightInLine(line: String): String {
+        if (!line.contains("==")) return line
+        if (!line.contains('`')) return applyHighlight(line)
+        val out = StringBuilder(line.length + 16)
+        var plainStart = 0
+        var i = 0
+        while (i < line.length) {
+            if (line[i] != '`') {
+                i++
+                continue
+            }
+            var run = 0
+            while (i + run < line.length && line[i + run] == '`') run++
+            val codeEnd = findClosingBacktickRun(line, i + run, run)
+            if (codeEnd < 0) {
+                i += run
+                continue
+            }
+            out.append(applyHighlight(line.substring(plainStart, i)))
+            out.append(line, i, codeEnd + run)
+            i = codeEnd + run
+            plainStart = i
+        }
+        out.append(applyHighlight(line.substring(plainStart)))
+        return out.toString()
+    }
+
+    /** 从 [from] 起找恰好 [run] 个反引号的闭合串；找不到（被更长反引号包住）时返回 -1。 */
+    private fun findClosingBacktickRun(text: String, from: Int, run: Int): Int {
+        var i = from
+        while (i < text.length) {
+            if (text[i] != '`') {
+                i++
+                continue
+            }
+            var length = 0
+            while (i + length < text.length && text[i + length] == '`') length++
+            if (length == run) return i
+            i += length
+        }
+        return -1
     }
 
     /**

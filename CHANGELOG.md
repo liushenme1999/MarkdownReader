@@ -4,6 +4,19 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
+## [1.4.11] - 2026-12-23
+
+### 修复
+- **代码框里的 `==` 被当成高亮语法**（`==…==` → `<mark>`），
+  例如 Python 代码 `if name == "read_document" ... == {"name"}` 被渲染成 `<mark>` / `</mark>` 标签
+  - `expandHighlight` 现在会跳过围栏代码块（``` 与 ~~~、含引用块里的围栏）和行内代码 span，
+    只转换普通正文里的 `==高亮==`
+
+### 测试
+- 新增 `expandHighlight_skipsFencedCodeBlockComparisons` / `skipsInlineCodeSpan` / `skipsTildeFence` /
+  `skipsFenceInsideBlockquote` / `prepare_doesNotTurnCodeComparisonsIntoMarkTags`
+- 全量单测 730 例、detekt 通过
+
 ## [1.4.10] - 2026-12-21
 
 ### 修复
