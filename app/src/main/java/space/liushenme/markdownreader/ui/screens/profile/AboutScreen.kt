@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -298,47 +297,38 @@ fun AboutScreen(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                Text(
-                    text = stringResource(R.string.about_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .widthIn(max = 520.dp)
-                        .padding(horizontal = 8.dp),
+                // 一张玻璃介绍卡：一句定位语 + 特色标签；不再单列「支持的文件格式」。
+                val featureLabels = listOf(
+                    stringResource(R.string.profile_menu_statistics),
+                    stringResource(R.string.profile_menu_notes),
+                    stringResource(R.string.about_tag_source),
+                    stringResource(R.string.book_format_markdown),
+                    stringResource(R.string.about_tag_txt),
+                    stringResource(R.string.book_format_html),
+                    stringResource(R.string.book_format_pdf),
                 )
-
-                Spacer(modifier = Modifier.height(22.dp))
-
                 LiquidGlassSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = LiquidGlassTokens.CardShape,
                     shadowElevation = 10.dp,
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.about_supported_formats).removeSuffix("："),
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
+                            text = stringResource(R.string.about_description),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.Medium,
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        val formatLabels = listOf(
-                            R.string.about_format_md,
-                            R.string.about_format_txt,
-                            R.string.about_format_html,
-                            R.string.about_format_pdf,
-                            R.string.about_format_code,
-                        ).map { stringResource(it).trim().removePrefix("- ").trim() }
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            formatLabels.forEach { label ->
+                            featureLabels.forEach { label ->
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))

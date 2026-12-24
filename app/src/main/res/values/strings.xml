@@ -352,7 +352,7 @@
     <string name="about_format_html">  - 网页文件 (.html / .htm)</string>
     <string name="about_format_code">  - 源码文件 (.py / .js / .ts / .java 等)</string>
     <string name="about_format_pdf">  - PDF (.pdf)</string>
-    <string name="about_description">一款轻量级的 Markdown 阅读器，支持阅读统计、笔记管理等功能。</string>
+    <string name="about_description">一款轻量级的 Markdown 阅读器。</string>
     <!-- 首次启动隐私政策同意 -->
     <string name="privacy_consent_title">欢迎使用 MD阅读器</string>
     <string name="privacy_consent_summary">我们非常重视你的个人信息保护。开始使用前，请阅读并同意以下内容：\n\n· 本应用为本地阅读工具，不收集 IMEI、OAID、位置、通讯录、短信等信息；\n· 核心阅读功能离线可用；\n· 联网仅用于你主动发起的文档导入、图片加载、GitHub 导入、WebDAV 备份与版本检查；\n· 你可以随时在系统设置中管理权限，或卸载应用删除本地数据。</string>
@@ -453,6 +453,8 @@
     <string name="profile_avatar_cd">用户头像</string>
     <string name="profile_default_nickname">我的阅读</string>
     <string name="profile_default_signature">记录每一次阅读的足迹</string>
+    <string name="about_tag_source">源码</string>
+    <string name="about_tag_txt">TXT</string>
     <string name="profile_menu_statistics">阅读统计</string>
     <string name="profile_menu_statistics_subtitle">查看阅读时长与趋势</string>
 

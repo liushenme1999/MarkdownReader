@@ -341,7 +341,7 @@
     <string name="about_format_html">  - 網頁檔 (.html / .htm)</string>
     <string name="about_format_code">  - 原始碼檔 (.py / .js / .ts / .java 等)</string>
     <string name="about_format_pdf">  - PDF (.pdf)</string>
-    <string name="about_description">一款輕量級的 Markdown 閱讀器，支援閱讀統計、筆記管理等功能。</string>
+    <string name="about_description">一款輕量級的 Markdown 閱讀器。</string>
     <!-- 首次啟動隱私權政策同意 -->
     <string name="privacy_consent_title">歡迎使用 MD閱讀器</string>
     <string name="privacy_consent_summary">我們非常重視你的個人資訊保護。開始使用前，請閱讀並同意以下內容：\n\n· 本應用為本機閱讀工具，不收集 IMEI、OAID、位置、通訊錄、簡訊等資訊；\n· 核心閱讀功能可離線使用；\n· 連網僅用於你主動發起的文件匯入、圖片載入、GitHub 匯入、WebDAV 備份與版本檢查；\n· 你可以隨時在系統設定中管理權限，或解除安裝應用程式刪除本機資料。</string>
@@ -439,6 +439,8 @@
     <string name="profile_avatar_cd">使用者頭像</string>
     <string name="profile_default_nickname">我的閱讀</string>
     <string name="profile_default_signature">記錄每一次閱讀的足跡</string>
+    <string name="about_tag_source">原始碼</string>
+    <string name="about_tag_txt">TXT</string>
     <string name="profile_menu_statistics">閱讀統計</string>
     <string name="profile_menu_statistics_subtitle">查看閱讀時長與趨勢</string>
 

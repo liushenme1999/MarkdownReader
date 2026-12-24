@@ -341,7 +341,7 @@
     <string name="about_format_html">  - Web page (.html / .htm)</string>
     <string name="about_format_code">  - Source code (.py / .js / .ts / .java ...)</string>
     <string name="about_format_pdf">  - PDF (.pdf)</string>
-    <string name="about_description">A lightweight Markdown reader with reading stats and note management.</string>
+    <string name="about_description">A lightweight Markdown reader.</string>
     <!-- First-launch privacy consent -->
     <string name="privacy_consent_title">Welcome to MD Reader</string>
     <string name="privacy_consent_summary">We take your privacy seriously. Before you start, please read and agree to the following:\n\n· This app is a local reading tool. It does not collect IMEI, OAID, location, contacts, SMS, or similar information;\n· Core reading features work offline;\n· Network access is used only for actions you start: document import, image loading, GitHub import, WebDAV backup, and version checks;\n· You can manage permissions in system settings at any time, or uninstall the app to delete local data.</string>
@@ -439,6 +439,8 @@
     <string name="profile_avatar_cd">User avatar</string>
     <string name="profile_default_nickname">My reading</string>
     <string name="profile_default_signature">Track every reading journey</string>
+    <string name="about_tag_source">Source code</string>
+    <string name="about_tag_txt">TXT</string>
     <string name="profile_menu_statistics">Reading stats</string>
     <string name="profile_menu_statistics_subtitle">View reading time and trends</string>
 
