@@ -1,5 +1,6 @@
 package space.liushenme.markdownreader.ui.screens.bookshelf
 
+import space.liushenme.markdownreader.ui.components.LiquidGlassSnackbarHost
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
@@ -141,7 +142,7 @@ internal fun BookshelfScreenPreviewImpl(
 
     Scaffold(
         containerColor = shelfBg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { LiquidGlassSnackbarHost(snackbarHostState) },
         topBar = {
             Column {
                 TopAppBar(

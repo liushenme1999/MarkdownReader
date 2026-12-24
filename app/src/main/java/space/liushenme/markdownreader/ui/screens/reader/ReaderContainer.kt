@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarHost
+import space.liushenme.markdownreader.ui.components.LiquidGlassSnackbarHost
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -107,7 +107,7 @@ internal fun ReaderContainer(
         }
         Scaffold(
             containerColor = pageSurfaceColor,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { LiquidGlassSnackbarHost(snackbarHostState) },
             contentWindowInsets = if (immersive) {
                 WindowInsets(0, 0, 0, 0)
             } else {

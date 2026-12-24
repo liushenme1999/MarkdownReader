@@ -51,7 +51,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import space.liushenme.markdownreader.ui.components.LiquidGlassSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -322,7 +322,13 @@ fun BookshelfScreen(
 
     Scaffold(
         containerColor = shelfBg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            LiquidGlassSnackbarHost(
+                snackbarHostState,
+                // Keep the glass message above the floating bottom navigation capsule.
+                modifier = Modifier.padding(bottom = 24.dp),
+            )
+        },
         floatingActionButton = {
             if (!selectionMode && (books.isNotEmpty() || gitProjects.isNotEmpty())) {
                 val importDescription = stringResource(R.string.bookshelf_import_cd)

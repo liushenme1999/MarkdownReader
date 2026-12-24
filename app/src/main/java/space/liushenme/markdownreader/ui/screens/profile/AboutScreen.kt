@@ -26,7 +26,7 @@ import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import space.liushenme.markdownreader.ui.components.LiquidGlassSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -178,7 +178,7 @@ fun AboutScreen(
 
     Scaffold(
         containerColor = pageBg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { LiquidGlassSnackbarHost(snackbarHostState) },
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
                 ShelfStyleTopAppBar(

@@ -18,6 +18,9 @@
 - 新增 `LiquidGlassSurface` / `LiquidGlassIconButton` / `LiquidGlassButton` / `LiquidGlassSheet` /
   `LiquidGlassAlertDialog` 等共享组件与 `LiquidGlassTokens`；`compileSdk` 35 → 36（Haze 传递依赖要求），
   `targetSdk` 仍为 35；依赖 `dev.chrisbanes.haze:haze:1.7.2`
+- 全局 Snackbar 提示（如书架「进度已是最新」）改由 `LiquidGlassSnackbarHost` 渲染：
+  从黑底条换成与底栏同款的玻璃胶囊（普通/深色主题均使用主题表面色 tint，圆角 24dp、亮描边），
+  并上移到悬浮底栏上方，不被导航胶囊遮住
 - 回归保护：阅读页的测量、滚动惯性、扩窗加载、选区和分页逻辑均未改动
 
 ### 修复
