@@ -9,20 +9,27 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
+import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
+import space.liushenme.markdownreader.ui.components.LiquidGlassTextButton
+import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -69,6 +76,7 @@ import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AboutScreen(
     navController: NavController,
@@ -229,18 +237,20 @@ fun AboutScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 ) {
-                    Text(
-                        text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
                     if (checking && availableUpdate == null) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
@@ -255,103 +265,97 @@ fun AboutScreen(
                                 R.string.about_check_update_cd
                             },
                         )
-                        TextButton(
+                        LiquidGlassTextButton(
+                            text = stringResource(
+                                if (hasUpdate) {
+                                    R.string.about_update_version
+                                } else {
+                                    R.string.about_check_update
+                                },
+                            ),
                             onClick = { viewModel.onUpdateActionClick() },
                             modifier = Modifier.semantics { contentDescription = actionLabel },
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    if (hasUpdate) {
-                                        R.string.about_update_version
-                                    } else {
-                                        R.string.about_check_update
-                                    },
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
+                        )
                     }
-                }
 
-                // 崩溃日志：默认隐藏入口太深，放在版本行下方。
-                TextButton(
-                    onClick = {
-                        val text = CrashLogRecorder.readLatest(context)
-                        if (text.isNullOrBlank()) {
-                            scope.launch { snackbarHostState.showSnackbar(crashLogEmpty) }
-                        } else {
-                            crashLogText = text
-                            showCrashLogDialog = true
-                        }
-                    },
-                    modifier = Modifier.semantics {
-                        contentDescription = cdViewCrashLog
-                    },
-                ) {
-                    Text(
+                    // 崩溃日志：默认隐藏入口太深，与「检查更新」并排。
+                    LiquidGlassTextButton(
                         text = stringResource(R.string.about_crash_log),
-                        style = MaterialTheme.typography.labelLarge,
+                        onClick = {
+                            val text = CrashLogRecorder.readLatest(context)
+                            if (text.isNullOrBlank()) {
+                                scope.launch { snackbarHostState.showSnackbar(crashLogEmpty) }
+                            } else {
+                                crashLogText = text
+                                showCrashLogDialog = true
+                            }
+                        },
+                        modifier = Modifier.semantics {
+                            contentDescription = cdViewCrashLog
+                        },
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
                     text = stringResource(R.string.about_description),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .padding(horizontal = 8.dp),
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
-                Surface(
+                LiquidGlassSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
+                    shape = LiquidGlassTokens.CardShape,
+                    shadowElevation = 10.dp,
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.about_supported_formats),
+                            text = stringResource(R.string.about_supported_formats).removeSuffix("："),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Text(
-                            text = stringResource(R.string.about_format_md).trim(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        )
-                        Text(
-                            text = stringResource(R.string.about_format_txt).trim(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        )
-                        Text(
-                            text = stringResource(R.string.about_format_html).trim(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        )
-                        Text(
-                            text = stringResource(R.string.about_format_pdf).trim(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        )
-                        Text(
-                            text = stringResource(R.string.about_format_code).trim(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        )
+                        val formatLabels = listOf(
+                            R.string.about_format_md,
+                            R.string.about_format_txt,
+                            R.string.about_format_html,
+                            R.string.about_format_pdf,
+                            R.string.about_format_code,
+                        ).map { stringResource(it).trim().removePrefix("- ").trim() }
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            formatLabels.forEach { label ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
             }
 
             Column(

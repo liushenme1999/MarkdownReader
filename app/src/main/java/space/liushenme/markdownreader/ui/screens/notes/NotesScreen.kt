@@ -125,7 +125,6 @@ fun NotesScreen(
             )
 
             FilterChipRow(
-                title = stringResource(R.string.notes_filter_books),
                 allLabel = stringResource(R.string.notes_filter_all_books),
                 values = availableBookTitles,
                 selectedValue = selectedBookTitle,
@@ -204,7 +203,6 @@ fun NotesScreen(
 
 @Composable
 private fun FilterChipRow(
-    title: String,
     allLabel: String,
     values: List<String>,
     selectedValue: String?,
@@ -219,11 +217,6 @@ private fun FilterChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         FilterChip(
             selected = selectedValue == null,
             onClick = { onSelect(null) },

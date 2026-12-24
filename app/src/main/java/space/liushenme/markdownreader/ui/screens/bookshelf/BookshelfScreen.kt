@@ -323,11 +323,7 @@ fun BookshelfScreen(
     Scaffold(
         containerColor = shelfBg,
         snackbarHost = {
-            LiquidGlassSnackbarHost(
-                snackbarHostState,
-                // Keep the glass message above the floating bottom navigation capsule.
-                modifier = Modifier.padding(bottom = 24.dp),
-            )
+            LiquidGlassSnackbarHost(snackbarHostState)
         },
         floatingActionButton = {
             if (!selectionMode && (books.isNotEmpty() || gitProjects.isNotEmpty())) {

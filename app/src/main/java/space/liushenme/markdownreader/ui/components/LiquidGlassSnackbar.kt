@@ -1,6 +1,8 @@
 package space.liushenme.markdownreader.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -29,8 +31,19 @@ fun LiquidGlassSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
-        LiquidGlassSnackbar(data)
+    // Scaffold's snackbar slot is bottom-anchored. Making the host fill the page and aligning
+    // the glass pill to the top places messages where in-page loading indicators live.
+    SnackbarHost(hostState = hostState, modifier = modifier.fillMaxSize()) { data ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // Scaffold's snackbar slot has already consumed the status-bar inset (measured
+                // from the top of the screen), so reserve a fixed header allowance here.
+                .padding(top = 56.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LiquidGlassSnackbar(data)
+        }
     }
 }
 
