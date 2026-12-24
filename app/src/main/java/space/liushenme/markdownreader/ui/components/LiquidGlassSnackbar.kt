@@ -39,7 +39,7 @@ fun LiquidGlassSnackbarHost(
                 .fillMaxSize()
                 // Scaffold's snackbar slot has already consumed the status-bar inset (measured
                 // from the top of the screen), so reserve a fixed header allowance here.
-                .padding(top = 56.dp),
+                .padding(top = 98.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
             LiquidGlassSnackbar(data)
