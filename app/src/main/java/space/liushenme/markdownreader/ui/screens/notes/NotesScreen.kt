@@ -39,7 +39,7 @@ import space.liushenme.markdownreader.data.local.entity.HighlightEntity
 import space.liushenme.markdownreader.navigation.AppRoutes
 import space.liushenme.markdownreader.ui.components.AppSearchField
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.iconTintForDeleteStrip
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
@@ -89,7 +89,7 @@ fun NotesScreen(
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.notes_title),
                     onNavigateBack = { navController.navigateUp() },
                     actions = {
@@ -901,7 +901,7 @@ private fun NotesScreenPreviewImpl(navController: NavController) {
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.notes_title),
                     onNavigateBack = { navController.navigateUp() },
                     actions = {

@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 import space.liushenme.markdownreader.BuildConfig
 import space.liushenme.markdownreader.platform.CrashLogRecorder
 import space.liushenme.markdownreader.R
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 
@@ -188,7 +188,7 @@ fun AboutScreen(
         snackbarHost = { LiquidGlassSnackbarHost(snackbarHostState) },
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.profile_menu_about),
                     onNavigateBack = { navController.navigateUp() },
                 )

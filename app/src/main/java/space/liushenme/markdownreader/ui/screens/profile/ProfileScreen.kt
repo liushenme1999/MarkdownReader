@@ -41,6 +41,7 @@ import space.liushenme.markdownreader.model.AppLanguage
 import space.liushenme.markdownreader.model.AppThemeMode
 import space.liushenme.markdownreader.navigation.AppRoutes
 import space.liushenme.markdownreader.ui.components.SettingsIconBadge
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import androidx.navigation.compose.rememberNavController
@@ -143,26 +144,7 @@ fun ProfileScreen(
         containerColor = shelfBg,
         topBar = {
             ShelfStyleTopBarBackground(shelfBg) {
-            TopAppBar(
-                // Scaffold 已对 topBar 施加状态栏区域；避免与 TopAppBar 默认 windowInsets 叠加成双倍顶距
-                windowInsets = WindowInsets(),
-                title = {
-                    Text(
-                        stringResource(R.string.profile_title),
-                        modifier = Modifier.padding(start = 16.dp),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Black
-                        )
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
+                ProfileStyleTopAppBar(title = stringResource(R.string.profile_title))
             }
         }
     ) { paddingValues ->

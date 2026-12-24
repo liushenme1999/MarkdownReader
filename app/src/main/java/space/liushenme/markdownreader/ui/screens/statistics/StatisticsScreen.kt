@@ -39,7 +39,7 @@ import space.liushenme.markdownreader.data.local.entity.BookEntity
 import space.liushenme.markdownreader.data.local.entity.isFinishedReading
 import space.liushenme.markdownreader.data.repository.ReadingTrendAggregator
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
 import space.liushenme.markdownreader.ui.theme.BookCoverColors
@@ -60,7 +60,7 @@ fun StatisticsScreen(
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.statistics_title),
                     onNavigateBack = { navController.navigateUp() }
                 )
@@ -793,7 +793,7 @@ private fun StatisticsScreenPreviewImpl(navController: NavController) {
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.statistics_title),
                     onNavigateBack = { navController.navigateUp() }
                 )

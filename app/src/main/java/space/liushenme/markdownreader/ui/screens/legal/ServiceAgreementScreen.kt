@@ -38,7 +38,7 @@ import space.liushenme.markdownreader.model.LegalWebDocument
 import space.liushenme.markdownreader.navigation.AppRoutes
 import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
 import space.liushenme.markdownreader.ui.components.SettingsIconBadge
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 
@@ -55,7 +55,7 @@ fun ServiceAgreementScreen(navController: NavController) {
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.profile_menu_service_agreement),
                     onNavigateBack = { navController.navigateUp() },
                 )

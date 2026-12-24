@@ -62,7 +62,7 @@ import space.liushenme.markdownreader.ui.components.ReaderSettingsGroupCard
 import space.liushenme.markdownreader.ui.components.ReaderSettingsIconCaptionRow
 import space.liushenme.markdownreader.ui.components.SettingsIconBadge
 import space.liushenme.markdownreader.ui.components.ReaderSettingsSectionTitle
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 
@@ -170,7 +170,7 @@ fun BackupRestoreScreen(
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.backup_restore_title),
                     onNavigateBack = { navController.navigateUp() },
                     actions = {

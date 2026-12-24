@@ -48,7 +48,7 @@ import space.liushenme.markdownreader.ui.components.ReaderSettingsSectionTitle
 import space.liushenme.markdownreader.ui.components.ReaderSettingsSwitchRow
 import space.liushenme.markdownreader.ui.components.ReaderWideSliderRow
 import space.liushenme.markdownreader.ui.components.ReadingStyleSettingsBlock
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import kotlin.math.roundToInt
@@ -76,7 +76,7 @@ fun ReadingSettingsScreen(
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.reading_settings_title),
                     onNavigateBack = { navController.navigateUp() },
                 )

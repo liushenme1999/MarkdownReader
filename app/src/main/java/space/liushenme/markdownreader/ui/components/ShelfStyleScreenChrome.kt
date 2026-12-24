@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -195,5 +196,51 @@ fun ShelfStyleTopAppBar(
             navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
             actionIconContentColor = MaterialTheme.colorScheme.onSurface
         )
+    )
+}
+
+
+/**
+ * 「我的」及其二级页面共用的紧凑标题栏：
+ * 标题水平居中，高度 52dp（比默认 64dp 更紧凑），左右操作用同款玻璃圆形按钮。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfileStyleTopAppBar(
+    title: String,
+    onNavigateBack: (() -> Unit)? = null,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    CenterAlignedTopAppBar(
+        modifier = modifier,
+        windowInsets = WindowInsets(),
+        expandedHeight = 52.dp,
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Black,
+                ),
+            )
+        },
+        navigationIcon = {
+            if (onNavigateBack != null) {
+                LiquidGlassIconButton(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back_cd),
+                    onClick = onNavigateBack,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     )
 }
