@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import space.liushenme.markdownreader.ui.components.LiquidGlassSnackbarHost
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -145,6 +148,8 @@ fun BookshelfScreen(
     onSelectionModeChange: (Boolean) -> Unit = {},
     pendingExternalUri: Uri? = null,
     onPendingExternalUriConsumed: () -> Unit = {},
+    selectedGroup: String? = null,
+    onSelectedGroupChange: (String?) -> Unit = {},
     viewModel: BookshelfViewModel = hiltViewModel(),
 ) {
     val windowSize = LocalWindowInfo.current.containerSize
@@ -174,7 +179,6 @@ fun BookshelfScreen(
     var gitHubBranchText by remember { mutableStateOf("") }
     var moreMenuExpanded by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    var selectedGroup by remember { mutableStateOf<String?>(null) }
     val coverImageCache = remember { LruCache<String, ImageBitmap>(20) }
     val allGroupLabel = stringResource(R.string.bookshelf_group_all)
     val favoritesGroupLabel = stringResource(R.string.bookshelf_group_favorites)
@@ -202,7 +206,7 @@ fun BookshelfScreen(
     LaunchedEffect(visibleTabs, selectedGroup) {
         val keys = visibleTabs.map { it.filterKey }.toSet()
         if (selectedGroup !in keys) {
-            selectedGroup = visibleTabs.firstOrNull()?.filterKey
+            onSelectedGroupChange(visibleTabs.firstOrNull()?.filterKey)
         }
     }
 
@@ -316,6 +320,40 @@ fun BookshelfScreen(
     val managementVisible = selectionMode && selectionCount > 0
     val gridBottomPadding = 116.dp + if (managementVisible) 80.dp else 0.dp
 
+    // 在书架内容区左右滑动切换分组；最右一组继续向左滑进入「我的」。
+    // 顶部分组条 / 搜索按钮自身是横向滚动或点击控件，所以手势只挂在内容区，不抢它们的事件。
+    val shelfSwipeModifier = if (selectionMode) {
+        Modifier
+    } else {
+        Modifier.pointerInput(visibleTabs, selectedGroup) {
+            var totalDrag = 0f
+            val threshold = 64.dp.toPx()
+            detectHorizontalDragGestures(
+                onDragStart = { totalDrag = 0f },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    totalDrag += dragAmount
+                },
+                onDragEnd = {
+                    val currentIndex = visibleTabs.indexOfFirst { it.filterKey == selectedGroup }
+                    if (totalDrag <= -threshold) {
+                        if (currentIndex in 0 until visibleTabs.lastIndex) {
+                            onSelectedGroupChange(visibleTabs[currentIndex + 1].filterKey)
+                        } else if (visibleTabs.isNotEmpty()) {
+                            navController.navigate(AppRoutes.PROFILE) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    } else if (totalDrag >= threshold && currentIndex > 0) {
+                        onSelectedGroupChange(visibleTabs[currentIndex - 1].filterKey)
+                    }
+                },
+            )
+        }
+    }
+
     LaunchedEffect(selectionMode) {
         onSelectionModeChange(selectionMode)
     }
@@ -361,24 +399,15 @@ fun BookshelfScreen(
         topBar = {
             ShelfStyleTopBarBackground(shelfBg) {
                 if (selectionMode) {
-                    TopAppBar(
-                        windowInsets = WindowInsets(),
-                        title = {
-                            Text(
-                                stringResource(R.string.bookshelf_selected_count, selectionCount),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = FontFamily.SansSerif,
-                                    fontWeight = FontWeight.Black
-                                )
-                            )
-                        },
+                    ProfileStyleTopAppBar(
+                        title = stringResource(R.string.bookshelf_selected_count, selectionCount),
                         navigationIcon = {
-                            IconButton(onClick = { exitSelection() }) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.bookshelf_exit_management_cd),
-                                )
-                            }
+                            LiquidGlassIconButton(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.bookshelf_exit_management_cd),
+                                onClick = { exitSelection() },
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
                         },
                         actions = {
                             TextButton(
@@ -396,12 +425,6 @@ fun BookshelfScreen(
                                 )
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                            actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                        )
                     )
                 } else {
                     Row(
@@ -413,7 +436,7 @@ fun BookshelfScreen(
                         ShelfGroupTabs(
                             tabs = visibleTabs,
                             selectedGroup = selectedGroup,
-                            onSelect = { selectedGroup = it },
+                            onSelect = onSelectedGroupChange,
                             modifier = Modifier.weight(1f),
                         )
                         LiquidGlassIconButton(
@@ -533,6 +556,7 @@ fun BookshelfScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(shelfBg)
+                .then(shelfSwipeModifier)
         ) {
             PullToRefreshBox(
                 isRefreshing = isRefreshing,

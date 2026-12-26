@@ -63,9 +63,9 @@
     <string name="bookshelf_menu_local_import">Import from device</string>
     <string name="bookshelf_menu_url_import">Import from URL</string>
     <string name="bookshelf_menu_manage">Manage library</string>
-    <string name="bookshelf_menu_layout">Library layout</string>
+    <string name="bookshelf_menu_layout">Layout management</string>
     <string name="bookshelf_menu_group_manage">Manage groups</string>
-    <string name="bookshelf_layout_title">Library layout</string>
+    <string name="bookshelf_layout_title">Layout management</string>
     <string name="bookshelf_layout_mode_section">Layout</string>
     <string name="bookshelf_layout_mode_grid">Grid</string>
     <string name="bookshelf_layout_mode_list">List</string>

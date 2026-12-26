@@ -63,9 +63,9 @@
     <string name="bookshelf_menu_local_import">本機匯入</string>
     <string name="bookshelf_menu_url_import">網址匯入</string>
     <string name="bookshelf_menu_manage">書架管理</string>
-    <string name="bookshelf_menu_layout">書架佈局</string>
+    <string name="bookshelf_menu_layout">佈局管理</string>
     <string name="bookshelf_menu_group_manage">分組管理</string>
-    <string name="bookshelf_layout_title">書架佈局</string>
+    <string name="bookshelf_layout_title">佈局管理</string>
     <string name="bookshelf_layout_mode_section">佈局方式</string>
     <string name="bookshelf_layout_mode_grid">宮格</string>
     <string name="bookshelf_layout_mode_list">列表</string>

@@ -38,6 +38,8 @@ fun AppNavHost(
     pendingOpenUri: Uri? = null,
     onPendingExternalUriConsumed: () -> Unit = {},
     onSelectionModeChange: (Boolean) -> Unit = {},
+    bookshelfSelectedGroup: String? = null,
+    onBookshelfSelectedGroupChange: (String?) -> Unit = {},
 ) {
     NavHost(
         navController = navController,
@@ -50,6 +52,8 @@ fun AppNavHost(
                 onSelectionModeChange = onSelectionModeChange,
                 pendingExternalUri = pendingOpenUri,
                 onPendingExternalUriConsumed = onPendingExternalUriConsumed,
+                selectedGroup = bookshelfSelectedGroup,
+                onSelectedGroupChange = onBookshelfSelectedGroupChange,
             )
         }
 

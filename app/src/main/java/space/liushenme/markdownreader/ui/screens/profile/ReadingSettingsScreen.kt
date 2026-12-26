@@ -93,13 +93,6 @@ fun ReadingSettingsScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ReaderSettingsIconCaptionRow(
-                items = listOf(
-                    Icons.Default.Sync to stringResource(R.string.reading_settings_icon_sync),
-                    Icons.Default.Bookmarks to stringResource(R.string.reading_settings_icon_formats),
-                ),
-            )
-
             // 格式档位切换：不同文件格式各自一套阅读样式。
             ReaderSettingsFormatTabs(
                 active = activeProfile,

@@ -36,7 +36,7 @@ import androidx.navigation.NavController
 import space.liushenme.markdownreader.R
 import space.liushenme.markdownreader.navigation.AppRoutes
 import space.liushenme.markdownreader.ui.components.AppSearchField
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import java.util.Locale
@@ -73,7 +73,7 @@ fun BookshelfSearchScreen(
         containerColor = shelfBg,
         topBar = {
             ShelfStyleTopBarBackground(shelfBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.bookshelf_search_title),
                     onNavigateBack = { navController.popBackStack() },
                 )

@@ -70,9 +70,9 @@
     <string name="bookshelf_menu_local_import">本地导入</string>
     <string name="bookshelf_menu_url_import">网址导入</string>
     <string name="bookshelf_menu_manage">书架管理</string>
-    <string name="bookshelf_menu_layout">书架布局</string>
+    <string name="bookshelf_menu_layout">布局管理</string>
     <string name="bookshelf_menu_group_manage">分组管理</string>
-    <string name="bookshelf_layout_title">书架布局</string>
+    <string name="bookshelf_layout_title">布局管理</string>
     <string name="bookshelf_layout_mode_section">布局方式</string>
     <string name="bookshelf_layout_mode_grid">宫格</string>
     <string name="bookshelf_layout_mode_list">列表</string>

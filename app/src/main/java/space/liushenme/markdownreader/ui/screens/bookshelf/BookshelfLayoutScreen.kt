@@ -29,7 +29,7 @@ import space.liushenme.markdownreader.ui.components.ReaderSettingsChoiceOption
 import space.liushenme.markdownreader.ui.components.ReaderSettingsGroupCard
 import space.liushenme.markdownreader.ui.components.ReaderSettingsSectionTitle
 import space.liushenme.markdownreader.ui.components.ReaderWideSliderRow
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 
@@ -48,7 +48,7 @@ fun BookshelfLayoutScreen(
         containerColor = pageBg,
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.bookshelf_layout_title),
                     onNavigateBack = { navController.navigateUp() },
                 )

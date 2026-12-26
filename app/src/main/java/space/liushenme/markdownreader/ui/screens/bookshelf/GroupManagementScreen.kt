@@ -62,7 +62,7 @@ import space.liushenme.markdownreader.data.local.entity.ShelfGroupEntity
 import space.liushenme.markdownreader.data.local.entity.isAllGroup
 import space.liushenme.markdownreader.data.local.entity.isFavoritesGroup
 import space.liushenme.markdownreader.data.local.entity.isSystemGroup
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopAppBar
+import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 
@@ -114,7 +114,7 @@ fun GroupManagementScreen(
         snackbarHost = { LiquidGlassSnackbarHost(snackbarHostState) },
         topBar = {
             ShelfStyleTopBarBackground(pageBg) {
-                ShelfStyleTopAppBar(
+                ProfileStyleTopAppBar(
                     title = stringResource(R.string.group_management_title),
                     onNavigateBack = { navController.navigateUp() },
                 )

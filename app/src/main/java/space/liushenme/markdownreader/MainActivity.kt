@@ -36,6 +36,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -242,6 +243,8 @@ private fun MainAppContent(
 ) {
     val navController = rememberNavController()
     var pendingExternalLink by remember { mutableStateOf<PendingExternalLink?>(null) }
+    // 顶层的「我的」不属于任何书架分组；切走再滑动回来时仍要回到离开前的分组。
+    var bookshelfSelectedGroup by rememberSaveable { mutableStateOf<String?>(null) }
     DisposableEffect(navController) {
         MarkdownLinkNavigation.setupNavigation(navController) { url, proceed ->
             pendingExternalLink = PendingExternalLink(url = url, proceed = proceed)
@@ -354,6 +357,8 @@ private fun MainAppContent(
                         pendingOpenUri = pendingOpenUri,
                         onPendingExternalUriConsumed = onPendingOpenUriConsumed,
                         onSelectionModeChange = { bookshelfHideBottomNav = it },
+                        bookshelfSelectedGroup = bookshelfSelectedGroup,
+                        onBookshelfSelectedGroupChange = { bookshelfSelectedGroup = it },
                     )
                 }
             }

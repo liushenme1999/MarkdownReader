@@ -201,15 +201,6 @@ fun BackupRestoreScreen(
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                // 图形化说明：三步各用一个图标，替代原来的整段文字提示。
-                ReaderSettingsIconCaptionRow(
-                    items = listOf(
-                        Icons.Default.CloudUpload to stringResource(R.string.backup_step_backup),
-                        Icons.Default.CloudDownload to stringResource(R.string.backup_step_restore),
-                        Icons.Default.AutoAwesome to stringResource(R.string.backup_step_auto),
-                    ),
-                )
-
                 Column {
                     ReaderSettingsSectionTitle(
                         title = stringResource(R.string.backup_webdav_section),

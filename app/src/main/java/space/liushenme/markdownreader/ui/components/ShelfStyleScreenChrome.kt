@@ -211,6 +211,7 @@ fun ProfileStyleTopAppBar(
     onNavigateBack: (() -> Unit)? = null,
     modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    navigationIcon: (@Composable () -> Unit)? = null,
 ) {
     CenterAlignedTopAppBar(
         modifier = modifier,
@@ -226,8 +227,9 @@ fun ProfileStyleTopAppBar(
             )
         },
         navigationIcon = {
-            if (onNavigateBack != null) {
-                LiquidGlassIconButton(
+            when {
+                navigationIcon != null -> navigationIcon()
+                onNavigateBack != null -> LiquidGlassIconButton(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back_cd),
                     onClick = onNavigateBack,

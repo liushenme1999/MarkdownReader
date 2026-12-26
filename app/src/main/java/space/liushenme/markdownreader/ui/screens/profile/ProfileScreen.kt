@@ -4,6 +4,7 @@ import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -41,8 +43,6 @@ import space.liushenme.markdownreader.model.AppLanguage
 import space.liushenme.markdownreader.model.AppThemeMode
 import space.liushenme.markdownreader.navigation.AppRoutes
 import space.liushenme.markdownreader.ui.components.SettingsIconBadge
-import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
-import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import androidx.navigation.compose.rememberNavController
 import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
@@ -140,13 +140,30 @@ fun ProfileScreen(
         )
     }
 
+    // 从「我的」反向滑动回到书架，MainActivity 里保留着上次选中的分组。
+    val profileSwipeModifier = Modifier.pointerInput(Unit) {
+        var totalDrag = 0f
+        val threshold = 64.dp.toPx()
+        detectHorizontalDragGestures(
+            onDragStart = { totalDrag = 0f },
+            onHorizontalDrag = { change, dragAmount ->
+                change.consume()
+                totalDrag += dragAmount
+            },
+            onDragEnd = {
+                if (totalDrag >= threshold || totalDrag <= -threshold) {
+                    navController.navigate(AppRoutes.BOOKSHELF) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            },
+        )
+    }
+
     Scaffold(
         containerColor = shelfBg,
-        topBar = {
-            ShelfStyleTopBarBackground(shelfBg) {
-                ProfileStyleTopAppBar(title = stringResource(R.string.profile_title))
-            }
-        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -156,6 +173,7 @@ fun ProfileScreen(
                     top = paddingValues.calculateTopPadding(),
                     bottom = paddingValues.calculateBottomPadding(),
                 )
+                .then(profileSwipeModifier)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
