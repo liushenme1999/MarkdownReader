@@ -32,6 +32,7 @@ fun BookshelfProfilePager(
     onPendingExternalUriConsumed: () -> Unit = {},
     selectedGroup: String? = null,
     onSelectedGroupChange: (String?) -> Unit = {},
+    onProfilePageDisplayedChange: (Boolean) -> Unit = {},
 ) {
     var selectionMode by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(
@@ -43,6 +44,13 @@ fun BookshelfProfilePager(
         val target = if (showProfilePage) 1 else 0
         if (pagerState.currentPage != target) {
             pagerState.animateScrollToPage(target)
+        }
+    }
+    // 底部导航的选中态只负责显示：跟随 pager 的实时目标页，不参与 showProfilePage
+    // 的同步，否则会像分组标签那样触发一次反向动画、和手势互相抢滚动。
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.targetPage }.collect { page ->
+            onProfilePageDisplayedChange(page == 1)
         }
     }
     LaunchedEffect(pagerState) {

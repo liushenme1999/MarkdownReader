@@ -54,6 +54,7 @@ fun AppNavHost(
     onBookshelfSelectedGroupChange: (String?) -> Unit = {},
     showProfilePage: Boolean = false,
     onShowProfilePageChange: (Boolean) -> Unit = {},
+    onProfilePageDisplayedChange: (Boolean) -> Unit = {},
 ) {
     // 顶层「书架 ↔ 我的」整页推移：下一屏从右侧推入，返回时方向相反。
     // 其余目的地保持 Navigation 默认的 700ms 淡入淡出，不改变二级页面观感。
@@ -106,6 +107,7 @@ fun AppNavHost(
                 onPendingExternalUriConsumed = onPendingExternalUriConsumed,
                 selectedGroup = bookshelfSelectedGroup,
                 onSelectedGroupChange = onBookshelfSelectedGroupChange,
+                onProfilePageDisplayedChange = onProfilePageDisplayedChange,
             )
         }
 

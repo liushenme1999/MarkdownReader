@@ -247,6 +247,8 @@ private fun MainAppContent(
     var bookshelfSelectedGroup by rememberSaveable { mutableStateOf<String?>(null) }
     // 顶层「我的」是书架 pager 的第二页；保留独立状态以同步底部导航选中项。
     var showProfilePage by rememberSaveable { mutableStateOf(false) }
+    // 只用于底部导航高亮显示，跟随外层 pager 的实时目标页，不驱动 pager。
+    var profilePageIndicator by remember { mutableStateOf(showProfilePage) }
     DisposableEffect(navController) {
         MarkdownLinkNavigation.setupNavigation(navController) { url, proceed ->
             pendingExternalLink = PendingExternalLink(url = url, proceed = proceed)
@@ -302,7 +304,7 @@ private fun MainAppContent(
         ),
     )
     val navSelectedIndex = if (currentRoute == AppRoutes.PROFILE ||
-        (currentRoute == AppRoutes.BOOKSHELF && showProfilePage)
+        (currentRoute == AppRoutes.BOOKSHELF && profilePageIndicator)
     ) 1 else 0
     CompositionLocalProvider(
         LocalLiquidGlassPolicy provides glassPolicy,
@@ -374,6 +376,7 @@ private fun MainAppContent(
                         onBookshelfSelectedGroupChange = { bookshelfSelectedGroup = it },
                         showProfilePage = showProfilePage,
                         onShowProfilePageChange = { showProfilePage = it },
+                        onProfilePageDisplayedChange = { profilePageIndicator = it },
                     )
                 }
             }
