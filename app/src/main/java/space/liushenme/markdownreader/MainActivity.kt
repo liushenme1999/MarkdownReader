@@ -2,7 +2,6 @@ package space.liushenme.markdownreader
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import android.os.Bundle
 import android.view.MotionEvent
 import android.widget.Toast
@@ -72,7 +71,6 @@ import space.liushenme.markdownreader.ui.components.ExternalLinkWarningDialog
 import space.liushenme.markdownreader.ui.components.ShelfStyleStatusBarBackdrop
 import space.liushenme.markdownreader.ui.components.ShelfStyleStatusBarEffect
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
-import space.liushenme.markdownreader.ui.screens.bookshelf.PAGER_TRACE_TAG
 import space.liushenme.markdownreader.ui.screens.profile.AppSettingsViewModel
 import space.liushenme.markdownreader.ui.theme.BookshelfPageBackground
 import space.liushenme.markdownreader.ui.theme.BookshelfPageBackgroundDark
@@ -375,10 +373,7 @@ private fun MainAppContent(
                         bookshelfSelectedGroup = bookshelfSelectedGroup,
                         onBookshelfSelectedGroupChange = { bookshelfSelectedGroup = it },
                         showProfilePage = showProfilePage,
-                        onShowProfilePageChange = {
-                            Log.w(PAGER_TRACE_TAG, "MAIN onShowProfilePageChange=$it")
-                            showProfilePage = it
-                        },
+                        onShowProfilePageChange = { showProfilePage = it },
                     )
                 }
             }

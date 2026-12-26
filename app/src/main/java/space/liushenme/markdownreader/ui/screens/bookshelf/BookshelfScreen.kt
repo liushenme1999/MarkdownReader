@@ -1,12 +1,13 @@
 package space.liushenme.markdownreader.ui.screens.bookshelf
 
 import android.net.Uri
-import android.util.Log
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +71,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -79,8 +81,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -89,8 +97,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import space.liushenme.markdownreader.R
 import space.liushenme.markdownreader.data.local.entity.ShelfGroups
 import space.liushenme.markdownreader.data.local.entity.isAllGroup
@@ -171,17 +178,6 @@ private fun shelfItemsForGroup(
     projectsForShelfGroup(projects, groupKey),
 )
 
-private data class InnerPagerTrace(
-    val scrolling: Boolean,
-    val current: Int,
-    val target: Int,
-    val settled: Int,
-    val offset: Float?,
-    val selectedGroup: String?,
-    val pagerReady: Boolean,
-    val tabs: Int,
-)
-
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun BookshelfScreen(
@@ -191,6 +187,7 @@ fun BookshelfScreen(
     onPendingExternalUriConsumed: () -> Unit = {},
     selectedGroup: String? = null,
     onSelectedGroupChange: (String?) -> Unit = {},
+    profilePagerState: androidx.compose.foundation.pager.PagerState,
     viewModel: BookshelfViewModel = hiltViewModel(),
 ) {
     val windowSize = LocalWindowInfo.current.containerSize
@@ -250,34 +247,75 @@ fun BookshelfScreen(
         pageCount = { visibleTabs.size.coerceAtLeast(1) },
     )
     var pagerReady by remember { mutableStateOf(false) }
-    val traceSelectedGroup by rememberUpdatedState(selectedGroup)
-    val traceTabs by rememberUpdatedState(visibleTabs)
-    val tracePagerReady by rememberUpdatedState(pagerReady)
 
-    LaunchedEffect(pagerState) {
-        snapshotFlow {
-            val scrolling = pagerState.isScrollInProgress
-            InnerPagerTrace(
-                scrolling = scrolling,
-                current = pagerState.currentPage,
-                target = pagerState.targetPage,
-                settled = pagerState.settledPage,
-                offset = if (scrolling) null else pagerState.currentPageOffsetFraction,
-                selectedGroup = traceSelectedGroup,
-                pagerReady = tracePagerReady,
-                tabs = traceTabs.size,
-            )
-        }.distinctUntilChanged().collect { Log.w(PAGER_TRACE_TAG, "INNER $it") }
+    // 同向嵌套的 pager 会把内层 Scrollable 的剩余 delta 一路透传给外层 pager。
+    // 这里把横向余量全部消费掉：分组滑动绝不带动「我的」页面；到了最右分组后
+    // 由下面的手动拖拽直接驱动外层 profilePagerState，保证跟手且只跟手。
+    val groupNestedScroll = remember(pagerState, visibleTabs, selectionMode) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (selectionMode) return Offset.Zero
+                return Offset(available.x, 0f)
+            }
+        }
+    }
+
+    // 在最右分组已停稳时，向左拖动不交给内层（内层已无下一页），而是
+    // 逐帧 dispatchRawDelta 给外层的 profile pager：整页（含顶栏）真实跟手。
+    val atLastGroup = visibleTabs.isNotEmpty() &&
+        visibleTabs.lastOrNull()?.filterKey == selectedGroup
+    val profileDragScope = rememberCoroutineScope()
+    val profileDragModifier = if (!selectionMode && atLastGroup) {
+        Modifier.pointerInput(visibleTabs) {
+            val startThreshold = 48.dp.toPx()
+            val commitThreshold = 72.dp.toPx()
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                // 只在「已经停在最右分组」时接管的新手势里生效；从上一组滑来同一手势不接管。
+                if (pagerState.settledPage != visibleTabs.lastIndex) return@awaitEachGesture
+                var totalX = 0f
+                var totalY = 0f
+                var draggingProfile = false
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    val dx = change.position.x - change.previousPosition.x
+                    val dy = change.position.y - change.previousPosition.y
+                    totalX += dx
+                    totalY += dy
+                    if (!draggingProfile && totalX < -startThreshold &&
+                        -totalX > kotlin.math.abs(totalY)
+                    ) {
+                        draggingProfile = true
+                        profilePagerState.dispatchRawDelta(-totalX)
+                        change.consume()
+                    } else if (draggingProfile) {
+                        profilePagerState.dispatchRawDelta(-dx)
+                        change.consume()
+                    }
+                    if (!change.pressed) {
+                        if (draggingProfile) {
+                            val commit = -totalX >= commitThreshold || profilePagerState.currentPage == 1
+                            profileDragScope.launch {
+                                profilePagerState.animateScrollToPage(if (commit) 1 else 0)
+                            }
+                        }
+                        break
+                    }
+                }
+            }
+        }
+    } else {
+        Modifier
     }
 
     LaunchedEffect(visibleTabs, selectedGroup, pagerState) {
         if (visibleTabs.isEmpty()) return@LaunchedEffect
         val targetIndex = visibleTabs.indexOfFirst { it.filterKey == selectedGroup }
-        Log.d(
-            PAGER_TRACE_TAG,
-            "INNER sync START selectedGroup=$selectedGroup targetIndex=$targetIndex " +
-                "ready=$pagerReady tabs=${visibleTabs.size} ${pagerState.traceState()}",
-        )
         if (targetIndex < 0) {
             onSelectedGroupChange(visibleTabs.first().filterKey)
             return@LaunchedEffect
@@ -286,45 +324,27 @@ fun BookshelfScreen(
             // 首次进入 / 从「我的」回来时直接对齐到上次分组，不播放跨页动画。
             pagerState.scrollToPage(targetIndex)
             pagerReady = true
-            Log.w(PAGER_TRACE_TAG, "INNER init DONE target=$targetIndex ${pagerState.traceState()}")
-        } else {
+        } else if (pagerState.currentPage != targetIndex) {
             // 点击分组标签同样走 pager，这样保留与手势一致的整页推移。
-            // 即使 currentPage 已相同也调用：修复进程重建时保存下来的半页 offset。
-            try {
-                pagerState.animateScrollToPage(targetIndex)
-                Log.w(PAGER_TRACE_TAG, "INNER animate DONE target=$targetIndex ${pagerState.traceState()}")
-            } catch (e: CancellationException) {
-                Log.w(PAGER_TRACE_TAG, "INNER animate CANCELLED target=$targetIndex ${pagerState.traceState()}")
-                throw e
-            }
+            pagerState.animateScrollToPage(targetIndex)
         }
     }
-    // A pager can be restored/left with a fractional offset. Snap back once scrolling
-    // stops without a gesture so it can never stay frozen between two groups.
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPageOffsetFraction }
-            .collect { (scrolling, offset) ->
-                if (!scrolling && kotlin.math.abs(offset) > 0.001f) {
-                    Log.w(
-                        PAGER_TRACE_TAG,
-                        "INNER FRACTIONAL OFFSET recovery: offset=$offset " +
-                            "scrollToPage(${pagerState.currentPage}) ${pagerState.traceState()}",
-                    )
-                    pagerState.scrollToPage(pagerState.currentPage)
-                    Log.w(PAGER_TRACE_TAG, "INNER recovery DONE ${pagerState.traceState()}")
-                }
-            }
-    }
+    // 只有真正停下（settledPage）才把分组写回外部状态。写状态会重启上面的
+    // LaunchedEffect；如果在拖动中途用 targetPage 写回去，它会立即触发
+    // animateScrollToPage 反过来和手指抢滚动，造成「学习→收藏」严重卡顿。
     LaunchedEffect(pagerState, visibleTabs, pagerReady) {
         if (!pagerReady || visibleTabs.isEmpty()) return@LaunchedEffect
         snapshotFlow { pagerState.settledPage }.collect { page ->
             val key = visibleTabs.getOrNull(page)?.filterKey ?: return@collect
-            Log.d(
-                PAGER_TRACE_TAG,
-                "INNER settledPage=$page -> onSelectedGroupChange(key=$key) ${pagerState.traceState()}",
-            )
             onSelectedGroupChange(key)
         }
+    }
+    // 顶部标签的高亮直接跟 pager 的实时目标页走（只用于显示，不写状态、不触发
+    // animateScrollToPage）：滑动越过半页即切换，但没有反馈回路，所以顺滑跟手。
+    val pagerSelectedGroup = if (pagerReady) {
+        visibleTabs.getOrNull(pagerState.targetPage)?.filterKey ?: selectedGroup
+    } else {
+        selectedGroup
     }
 
     val displayedBooks = remember(books, selectedGroup) {
@@ -510,7 +530,7 @@ fun BookshelfScreen(
                     ) {
                         ShelfGroupTabs(
                             tabs = visibleTabs,
-                            selectedGroup = selectedGroup,
+                            selectedGroup = pagerSelectedGroup,
                             onSelect = onSelectedGroupChange,
                             modifier = Modifier.weight(1f),
                         )
@@ -631,11 +651,17 @@ fun BookshelfScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(shelfBg)
+                .then(profileDragModifier)
         ) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(groupNestedScroll),
                 userScrollEnabled = !selectionMode,
+                // 不让分组 pager 的 overscroll 吃掉最右页剩下的横向 delta：
+                // 只有去掉它，继续向左的余量才能通过上面的 nestedScroll gate 交给「我的」。
+                overscrollEffect = null,
                 beyondViewportPageCount = 1,
                 key = { page -> visibleTabs.getOrNull(page)?.id ?: -1L },
             ) { page ->
