@@ -1,13 +1,12 @@
 package space.liushenme.markdownreader.ui.screens.bookshelf
 
 import android.net.Uri
+import android.util.Log
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,8 +78,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -92,6 +89,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.CancellationException
 import space.liushenme.markdownreader.R
 import space.liushenme.markdownreader.data.local.entity.ShelfGroups
 import space.liushenme.markdownreader.data.local.entity.isAllGroup
@@ -172,6 +171,17 @@ private fun shelfItemsForGroup(
     projectsForShelfGroup(projects, groupKey),
 )
 
+private data class InnerPagerTrace(
+    val scrolling: Boolean,
+    val current: Int,
+    val target: Int,
+    val settled: Int,
+    val offset: Float?,
+    val selectedGroup: String?,
+    val pagerReady: Boolean,
+    val tabs: Int,
+)
+
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun BookshelfScreen(
@@ -181,7 +191,6 @@ fun BookshelfScreen(
     onPendingExternalUriConsumed: () -> Unit = {},
     selectedGroup: String? = null,
     onSelectedGroupChange: (String?) -> Unit = {},
-    onShowProfilePageChange: (Boolean) -> Unit = {},
     viewModel: BookshelfViewModel = hiltViewModel(),
 ) {
     val windowSize = LocalWindowInfo.current.containerSize
@@ -241,10 +250,34 @@ fun BookshelfScreen(
         pageCount = { visibleTabs.size.coerceAtLeast(1) },
     )
     var pagerReady by remember { mutableStateOf(false) }
+    val traceSelectedGroup by rememberUpdatedState(selectedGroup)
+    val traceTabs by rememberUpdatedState(visibleTabs)
+    val tracePagerReady by rememberUpdatedState(pagerReady)
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow {
+            val scrolling = pagerState.isScrollInProgress
+            InnerPagerTrace(
+                scrolling = scrolling,
+                current = pagerState.currentPage,
+                target = pagerState.targetPage,
+                settled = pagerState.settledPage,
+                offset = if (scrolling) null else pagerState.currentPageOffsetFraction,
+                selectedGroup = traceSelectedGroup,
+                pagerReady = tracePagerReady,
+                tabs = traceTabs.size,
+            )
+        }.distinctUntilChanged().collect { Log.w(PAGER_TRACE_TAG, "INNER $it") }
+    }
 
     LaunchedEffect(visibleTabs, selectedGroup, pagerState) {
         if (visibleTabs.isEmpty()) return@LaunchedEffect
         val targetIndex = visibleTabs.indexOfFirst { it.filterKey == selectedGroup }
+        Log.d(
+            PAGER_TRACE_TAG,
+            "INNER sync START selectedGroup=$selectedGroup targetIndex=$targetIndex " +
+                "ready=$pagerReady tabs=${visibleTabs.size} ${pagerState.traceState()}",
+        )
         if (targetIndex < 0) {
             onSelectedGroupChange(visibleTabs.first().filterKey)
             return@LaunchedEffect
@@ -253,15 +286,43 @@ fun BookshelfScreen(
             // 首次进入 / 从「我的」回来时直接对齐到上次分组，不播放跨页动画。
             pagerState.scrollToPage(targetIndex)
             pagerReady = true
-        } else if (pagerState.currentPage != targetIndex) {
+            Log.w(PAGER_TRACE_TAG, "INNER init DONE target=$targetIndex ${pagerState.traceState()}")
+        } else {
             // 点击分组标签同样走 pager，这样保留与手势一致的整页推移。
-            pagerState.animateScrollToPage(targetIndex)
+            // 即使 currentPage 已相同也调用：修复进程重建时保存下来的半页 offset。
+            try {
+                pagerState.animateScrollToPage(targetIndex)
+                Log.w(PAGER_TRACE_TAG, "INNER animate DONE target=$targetIndex ${pagerState.traceState()}")
+            } catch (e: CancellationException) {
+                Log.w(PAGER_TRACE_TAG, "INNER animate CANCELLED target=$targetIndex ${pagerState.traceState()}")
+                throw e
+            }
         }
+    }
+    // A pager can be restored/left with a fractional offset. Snap back once scrolling
+    // stops without a gesture so it can never stay frozen between two groups.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.isScrollInProgress to pagerState.currentPageOffsetFraction }
+            .collect { (scrolling, offset) ->
+                if (!scrolling && kotlin.math.abs(offset) > 0.001f) {
+                    Log.w(
+                        PAGER_TRACE_TAG,
+                        "INNER FRACTIONAL OFFSET recovery: offset=$offset " +
+                            "scrollToPage(${pagerState.currentPage}) ${pagerState.traceState()}",
+                    )
+                    pagerState.scrollToPage(pagerState.currentPage)
+                    Log.w(PAGER_TRACE_TAG, "INNER recovery DONE ${pagerState.traceState()}")
+                }
+            }
     }
     LaunchedEffect(pagerState, visibleTabs, pagerReady) {
         if (!pagerReady || visibleTabs.isEmpty()) return@LaunchedEffect
         snapshotFlow { pagerState.settledPage }.collect { page ->
             val key = visibleTabs.getOrNull(page)?.filterKey ?: return@collect
+            Log.d(
+                PAGER_TRACE_TAG,
+                "INNER settledPage=$page -> onSelectedGroupChange(key=$key) ${pagerState.traceState()}",
+            )
             onSelectedGroupChange(key)
         }
     }
@@ -367,36 +428,6 @@ fun BookshelfScreen(
     val barBg = MaterialTheme.colorScheme.surface
     val managementVisible = selectionMode && selectionCount > 0
     val gridBottomPadding = 116.dp + if (managementVisible) 80.dp else 0.dp
-
-    // 分组间的拖动交给 HorizontalPager 跟手处理。到了最右一组，pager 没有下一页；
-    // 这里在 Initial 阶段旁路观察（不消费事件），向左拖过阈值松手后进入「我的」。
-    val atLastGroup = visibleTabs.isNotEmpty() &&
-        visibleTabs.lastOrNull()?.filterKey == selectedGroup
-    val edgeToProfileModifier = if (!selectionMode && atLastGroup) {
-        Modifier.pointerInput(visibleTabs, selectedGroup) {
-            val threshold = 64.dp.toPx()
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                var totalX = 0f
-                var totalY = 0f
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    totalX += change.position.x - change.previousPosition.x
-                    totalY += change.position.y - change.previousPosition.y
-                    if (!change.pressed) {
-                        if (totalX <= -threshold && -totalX > kotlin.math.abs(totalY)) {
-                            // 外层 pager 正常会跟手接管；这里作为松手后的兜底。
-                            onShowProfilePageChange(true)
-                        }
-                        break
-                    }
-                }
-            }
-        }
-    } else {
-        Modifier
-    }
 
     LaunchedEffect(selectionMode) {
         onSelectionModeChange(selectionMode)
@@ -600,7 +631,6 @@ fun BookshelfScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(shelfBg)
-                .then(edgeToProfileModifier)
         ) {
             HorizontalPager(
                 state = pagerState,
