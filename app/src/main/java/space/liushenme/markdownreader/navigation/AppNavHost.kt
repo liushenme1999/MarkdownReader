@@ -33,6 +33,7 @@ import space.liushenme.markdownreader.ui.screens.profile.BackupHelpScreen
 import space.liushenme.markdownreader.ui.screens.profile.BackupRestoreScreen
 import space.liushenme.markdownreader.ui.screens.profile.LegalDocumentScreen
 import space.liushenme.markdownreader.ui.screens.profile.LegalDocumentType
+import space.liushenme.markdownreader.ui.screens.profile.ProfileEditScreen
 import space.liushenme.markdownreader.ui.screens.profile.ProfileScreen
 import space.liushenme.markdownreader.ui.screens.profile.ReadingSettingsScreen
 import space.liushenme.markdownreader.ui.screens.project.ProjectBrowserScreen
@@ -125,6 +126,10 @@ fun AppNavHost(
 
         composable(AppRoutes.PROFILE) {
             ProfileScreen(navController = navController)
+        }
+
+        composable(AppRoutes.PROFILE_EDIT) {
+            ProfileEditScreen(navController = navController)
         }
 
         composable(AppRoutes.READING_SETTINGS) {

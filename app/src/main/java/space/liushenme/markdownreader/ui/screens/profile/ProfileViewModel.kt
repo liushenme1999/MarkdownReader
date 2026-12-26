@@ -1,5 +1,6 @@
 package space.liushenme.markdownreader.ui.screens.profile
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -90,6 +91,10 @@ class ProfileViewModel @Inject constructor(
 
     fun updateAvatar(uri: Uri) {
         viewModelScope.launch { userProfileRepository.saveAvatarFromUri(uri) }
+    }
+
+    fun updateAvatar(bitmap: Bitmap) {
+        viewModelScope.launch { userProfileRepository.saveAvatarFromBitmap(bitmap) }
     }
 
     fun clearAvatar() {

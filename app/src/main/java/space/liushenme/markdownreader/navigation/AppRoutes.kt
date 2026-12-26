@@ -10,6 +10,7 @@ object AppRoutes {
     const val BOOKSHELF_GROUPS = "bookshelf_groups"
     const val BOOKSHELF_LAYOUT = "bookshelf_layout"
     const val PROFILE = "profile"
+    const val PROFILE_EDIT = "profile_edit"
     const val NOTES = "notes"
     const val STATISTICS = "statistics"
     const val READING_SETTINGS = "reading_settings"
@@ -34,6 +35,7 @@ object AppRoutes {
         BOOKSHELF_GROUPS,
         BOOKSHELF_LAYOUT,
         PROFILE,
+        PROFILE_EDIT,
         NOTES,
         STATISTICS,
         READING_SETTINGS,

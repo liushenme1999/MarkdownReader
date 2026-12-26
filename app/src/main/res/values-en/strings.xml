@@ -436,6 +436,12 @@
     <string name="profile_menu_clear_cache_subtitle">Free up storage</string>
     <string name="profile_app_version_footer">MD Reader v%1$s</string>
     <string name="profile_edit_nickname_title">Edit nickname</string>
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_edit_avatar_label">Avatar</string>
+    <string name="profile_edit_nickname_label">Nickname</string>
+    <string name="profile_edit_signature_label">Bio</string>
+    <string name="profile_edit_take_photo">Take photo</string>
+    <string name="profile_edit_pick_from_gallery">Choose from gallery</string>
     <string name="profile_edit_signature_title">Edit bio</string>
     <string name="profile_change_avatar_cd">Change avatar</string>
     <string name="profile_avatar_cd">User avatar</string>

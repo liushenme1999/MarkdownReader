@@ -1,6 +1,7 @@
 package space.liushenme.markdownreader.data.repository
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -19,6 +20,8 @@ data class UserProfile(
     val nickname: String,
     val signature: String,
     val avatarPath: String?,
+    /** 头像文件修改时间；文件路径不变时用来让 Compose 重新读取新头像。 */
+    val avatarStamp: Long = 0L,
 )
 
 @Singleton
@@ -34,12 +37,12 @@ class UserProfileRepository @Inject constructor(
         get() = context.getString(R.string.profile_default_signature)
 
     val profile: Flow<UserProfile> = dataStore.data.map { prefs ->
+        val avatarPath = prefs[KEY_AVATAR_PATH]?.takeIf { path -> File(path).exists() }
         UserProfile(
             nickname = prefs[KEY_NICKNAME] ?: defaultNickname,
             signature = prefs[KEY_SIGNATURE] ?: defaultSignature,
-            avatarPath = prefs[KEY_AVATAR_PATH]?.takeIf { path ->
-                File(path).exists()
-            },
+            avatarPath = avatarPath,
+            avatarStamp = avatarPath?.let { File(it).lastModified() } ?: 0L,
         )
     }
 
@@ -65,6 +68,24 @@ class UserProfileRepository @Inject constructor(
             } ?: return@withContext
             dataStore.edit { prefs ->
                 prefs[KEY_AVATAR_PATH] = dest.absolutePath
+                prefs[KEY_AVATAR_VERSION] =
+                    ((prefs[KEY_AVATAR_VERSION]?.toLongOrNull() ?: 0L) + 1L).toString()
+            }
+        }
+    }
+
+    /** 相机返回的缩略图直接压缩写入头像文件（无需 FileProvider）。 */
+    suspend fun saveAvatarFromBitmap(bitmap: Bitmap) {
+        withContext(Dispatchers.IO) {
+            val dest = avatarFile()
+            val saved = dest.outputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)
+            }
+            if (!saved) return@withContext
+            dataStore.edit { prefs ->
+                prefs[KEY_AVATAR_PATH] = dest.absolutePath
+                prefs[KEY_AVATAR_VERSION] =
+                    ((prefs[KEY_AVATAR_VERSION]?.toLongOrNull() ?: 0L) + 1L).toString()
             }
         }
     }
@@ -74,6 +95,8 @@ class UserProfileRepository @Inject constructor(
             avatarFile().delete()
             dataStore.edit { prefs ->
                 prefs.remove(KEY_AVATAR_PATH)
+                prefs[KEY_AVATAR_VERSION] =
+                    ((prefs[KEY_AVATAR_VERSION]?.toLongOrNull() ?: 0L) + 1L).toString()
             }
         }
     }
@@ -88,5 +111,7 @@ class UserProfileRepository @Inject constructor(
         private val KEY_NICKNAME = stringPreferencesKey("profile_nickname")
         private val KEY_SIGNATURE = stringPreferencesKey("profile_signature")
         private val KEY_AVATAR_PATH = stringPreferencesKey("profile_avatar_path")
+        // 路径固定为 profile_avatar.jpg；另存一个版本号，保证同一路径覆盖写入后 Flow 会再次发射。
+        private val KEY_AVATAR_VERSION = stringPreferencesKey("profile_avatar_version")
     }
 }

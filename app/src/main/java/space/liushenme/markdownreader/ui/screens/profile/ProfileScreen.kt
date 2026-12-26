@@ -156,9 +156,7 @@ fun ProfileScreen(
 
             ProfileHeaderSection(
                 profile = profile,
-                onAvatarPicked = viewModel::updateAvatar,
-                onNicknameChange = viewModel::setNickname,
-                onSignatureChange = viewModel::setSignature,
+                onClick = { navController.navigate(AppRoutes.PROFILE_EDIT) },
             )
 
             Spacer(modifier = Modifier.height(24.dp))

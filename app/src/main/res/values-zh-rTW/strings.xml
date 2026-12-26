@@ -436,6 +436,12 @@
     <string name="profile_menu_clear_cache_subtitle">釋放儲存空間</string>
     <string name="profile_app_version_footer">MD閱讀器 v%1$s</string>
     <string name="profile_edit_nickname_title">編輯暱稱</string>
+    <string name="profile_edit_title">編輯個人主頁</string>
+    <string name="profile_edit_avatar_label">頭像</string>
+    <string name="profile_edit_nickname_label">暱稱</string>
+    <string name="profile_edit_signature_label">我的簽名</string>
+    <string name="profile_edit_take_photo">拍照</string>
+    <string name="profile_edit_pick_from_gallery">從相簿中選擇</string>
     <string name="profile_edit_signature_title">編輯簽名</string>
     <string name="profile_change_avatar_cd">更換頭像</string>
     <string name="profile_avatar_cd">使用者頭像</string>
