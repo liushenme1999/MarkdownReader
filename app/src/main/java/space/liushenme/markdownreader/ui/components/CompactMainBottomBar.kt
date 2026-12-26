@@ -48,7 +48,7 @@ import space.liushenme.markdownreader.ui.theme.appInDarkTheme
 import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 import androidx.compose.runtime.compositionLocalOf
 
-private val BottomBarHeight = 64.dp
+private val BottomBarHeight = 56.dp
 
 data class LiquidGlassNavItem(
     val icon: ImageVector,
@@ -73,7 +73,7 @@ fun LiquidGlassMainBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(horizontal = 24.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         LiquidGlassSurface(
@@ -163,7 +163,7 @@ private fun LiquidGlassMainNavTab(
                 scaleX = s
                 scaleY = s
             }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
     ) {
@@ -197,17 +197,19 @@ fun LiquidGlassMainNavigationRail(
             .fillMaxHeight()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         LiquidGlassSurface(
-            modifier = Modifier.width(68.dp),
+            modifier = Modifier.width(60.dp),
             shape = LiquidGlassTokens.CapsuleShape,
             strong = true,
             shadowElevation = 14.dp,
         ) {
             Column(
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -217,7 +219,7 @@ fun LiquidGlassMainNavigationRail(
                     val pressed by interactionSource.collectIsPressedAsState()
                     Column(
                         modifier = Modifier
-                            .size(width = 56.dp, height = 58.dp)
+                            .size(width = 48.dp, height = 54.dp)
                             .clip(CircleShape)
                             .background(
                                 if (selected) MainNavTabSelectedTint.copy(alpha = 0.22f) else Color.Transparent,
@@ -241,7 +243,7 @@ fun LiquidGlassMainNavigationRail(
                             imageVector = item.icon,
                             contentDescription = item.label,
                             tint = if (selected) MainNavTabSelectedTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(23.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                         Text(
                             text = item.label,

@@ -38,11 +38,14 @@ import space.liushenme.markdownreader.R
 import space.liushenme.markdownreader.data.local.entity.BookEntity
 import space.liushenme.markdownreader.data.local.entity.isFinishedReading
 import space.liushenme.markdownreader.data.repository.ReadingTrendAggregator
+import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
+import space.liushenme.markdownreader.ui.components.SettingsIconBadge
 import space.liushenme.markdownreader.ui.components.ShelfStyleTopBarBackground
 import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import space.liushenme.markdownreader.ui.components.shelfStylePageBackground
 import space.liushenme.markdownreader.ui.theme.MarkdownReaderTheme
 import space.liushenme.markdownreader.ui.theme.BookCoverColors
+import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,10 +74,14 @@ fun StatisticsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(pageBg)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .background(pageBg),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { StatisticsOverview(stats) }
             item { WeeklyReadingGoalCard(readingTrend) }
@@ -85,75 +92,108 @@ fun StatisticsScreen(
 }
 
 @Composable
-private fun StatisticsOverview(stats: ReadingStatistics) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
-        )
+private fun StatisticsGlassCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    LiquidGlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = LiquidGlassTokens.CardShape,
+        shadowElevation = 10.dp,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
-        ) {
-            Text(
-                stringResource(R.string.statistics_overview),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                )
-            )
+        Column(modifier = Modifier.padding(20.dp), content = content)
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
+@Composable
+private fun StatisticsSectionHeader(
+    icon: ImageVector,
+    title: String,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsIconBadge(icon = icon)
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        trailing?.invoke()
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                StatItem(
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
-                    value = "${stats.totalBooks}",
-                    label = stringResource(R.string.statistics_total_books),
-                    modifier = Modifier.weight(1f),
-                )
-                StatItem(
-                    icon = Icons.Default.CheckCircle,
-                    value = "${stats.finishedBooks}",
-                    label = stringResource(R.string.statistics_finished_books),
-                    modifier = Modifier.weight(1f),
-                )
-                StatItem(
-                    icon = Icons.Default.Schedule,
-                    value = formatReadDuration(stats.totalReadMinutes),
-                    label = stringResource(R.string.statistics_reading_duration),
-                    modifier = Modifier.weight(1f),
-                )
+@Composable
+private fun StatisticsOverview(stats: ReadingStatistics) {
+    val items = listOf(
+        Triple(
+            Icons.AutoMirrored.Filled.MenuBook,
+            "${stats.totalBooks}",
+            stringResource(R.string.statistics_total_books),
+        ),
+        Triple(
+            Icons.Default.CheckCircle,
+            "${stats.finishedBooks}",
+            stringResource(R.string.statistics_finished_books),
+        ),
+        Triple(
+            Icons.Default.Schedule,
+            formatReadDuration(stats.totalReadMinutes),
+            stringResource(R.string.statistics_reading_duration),
+        ),
+        Triple(
+            Icons.Default.TextFields,
+            formatNumber(stats.totalReadChars),
+            stringResource(R.string.statistics_reading_chars),
+        ),
+        Triple(
+            Icons.Default.Bookmark,
+            "${stats.totalBookmarks}",
+            stringResource(R.string.statistics_bookmarks_count),
+        ),
+        Triple(
+            Icons.Default.Highlight,
+            "${stats.totalHighlights}",
+            stringResource(R.string.statistics_highlights_count),
+        ),
+    )
+    StatisticsGlassCard {
+        StatisticsSectionHeader(
+            icon = Icons.Default.Insights,
+            title = stringResource(R.string.statistics_overview),
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        items.chunked(3).forEachIndexed { rowIndex, row ->
+            if (rowIndex > 0) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                Spacer(modifier = Modifier.height(14.dp))
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatItem(
-                    icon = Icons.Default.TextFields,
-                    value = formatNumber(stats.totalReadChars),
-                    label = stringResource(R.string.statistics_reading_chars),
-                    modifier = Modifier.weight(1f),
-                )
-                StatItem(
-                    icon = Icons.Default.Bookmark,
-                    value = "${stats.totalBookmarks}",
-                    label = stringResource(R.string.statistics_bookmarks_count),
-                    modifier = Modifier.weight(1f),
-                )
-                StatItem(
-                    icon = Icons.Default.Highlight,
-                    value = "${stats.totalHighlights}",
-                    label = stringResource(R.string.statistics_highlights_count),
-                    modifier = Modifier.weight(1f),
-                )
+                row.forEachIndexed { index, (icon, value, label) ->
+                    if (index > 0) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(56.dp)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)),
+                        )
+                    }
+                    StatItem(
+                        icon = icon,
+                        value = value,
+                        label = label,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -177,25 +217,23 @@ private fun StatItem(
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                    shape = CircleShape,
-                ),
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(7.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = valueSize,
             ),
             maxLines = 1,
@@ -207,9 +245,9 @@ private fun StatItem(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -225,117 +263,92 @@ private fun WeeklyReadingGoalCard(trend: List<DailyReading>) {
     val completedDays = dayCompletions.count { it }
     val progress = completedDays.toFloat() / goalDays
 
-    // 进度条动画
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(durationMillis = 800, easing = EaseOutCubic),
-        label = "goalProgress"
+        label = "goalProgress",
     )
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+    StatisticsGlassCard {
+        StatisticsSectionHeader(
+            icon = Icons.Default.Flag,
+            title = stringResource(R.string.statistics_weekly_goal),
+            trailing = {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.statistics_weekly_goal_progress,
+                            completedDays,
+                            goalDays,
+                        ),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            },
         )
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp)
+        Spacer(modifier = Modifier.height(16.dp))
+        LinearProgressIndicator(
+            progress = { animatedProgress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp)),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Flag,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.statistics_weekly_goal),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
+            trend.forEachIndexed { index, day ->
+                val isCompleted = dayCompletions.getOrElse(index) { false }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.statistics_weekly_goal_progress,
-                        completedDays,
-                        goalDays,
-                    ),
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    ),
-                    maxLines = 1,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 进度条
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // 本周每天的完成状态（周一至周日，与趋势图列顺序一致）
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                trend.forEachIndexed { index, day ->
-                    val isCompleted = dayCompletions.getOrElse(index) { false }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .background(
+                                color = if (isCompleted) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                },
+                                shape = CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(
-                                    color = if (isCompleted)
-                                        MaterialTheme.colorScheme.primary
-                                    else
-                                        MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isCompleted) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(14.dp),
+                            )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = day.dayOfWeek,
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            color = if (isCompleted)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
                     }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = day.dayOfWeek,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        color = if (isCompleted) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        },
+                    )
                 }
             }
         }
@@ -344,232 +357,180 @@ private fun WeeklyReadingGoalCard(trend: List<DailyReading>) {
 
 @Composable
 private fun ReadingTrendCard(trend: List<DailyReading>) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp)
-        ) {
-            val hasReadingData = trend.any { it.minutes > 0 }
-            val avgMinutes = if (hasReadingData) {
-                trend.map { it.minutes }.average().toInt()
-            } else {
-                0
-            }
+    val hasReadingData = trend.any { it.minutes > 0 }
+    val avgMinutes = if (hasReadingData) trend.map { it.minutes }.average().toInt() else 0
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.statistics_weekly_trend),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    StatisticsGlassCard {
+        StatisticsSectionHeader(
+            icon = Icons.Default.ShowChart,
+            title = stringResource(R.string.statistics_weekly_trend),
+            trailing = {
                 if (hasReadingData && avgMinutes > 0) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.statistics_avg_minutes, avgMinutes),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            ),
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            },
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (trend.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    EmptyTrendIllustration()
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = stringResource(R.string.statistics_avg_minutes, avgMinutes),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.85f),
-                        ),
-                        maxLines = 1,
+                        stringResource(R.string.statistics_no_data),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    )
+                    Text(
+                        stringResource(R.string.statistics_no_data_chart_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                     )
                 }
             }
+        } else {
+            val maxMinutes = trend.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
+            val avgMinutesFloat = trend.map { it.minutes }.average().toFloat()
+            val chartHeight = 140.dp
+            val minuteLabelHeight = 16.dp
+            val barAreaHeight = chartHeight - minuteLabelHeight
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (trend.isEmpty()) {
-                // 优化后的空状态插图
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(160.dp),
-                    contentAlignment = Alignment.Center
+                        .height(chartHeight),
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // 用 Canvas 绘制一个简单的书本插图
-                        val bookPaper = MaterialTheme.colorScheme.surfaceVariant
-                        val bookSpine = MaterialTheme.colorScheme.outlineVariant
-                        val bookLine = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-                        Canvas(
-                            modifier = Modifier.size(80.dp)
-                        ) {
-                            // 书本主体
-                            drawRoundRect(
-                                color = bookPaper,
-                                topLeft = Offset(size.width * 0.15f, size.height * 0.2f),
-                                size = Size(size.width * 0.7f, size.height * 0.65f),
-                                cornerRadius = CornerRadius(4.dp.toPx())
-                            )
-                            // 书脊
-                            drawRoundRect(
-                                color = bookSpine,
-                                topLeft = Offset(size.width * 0.15f, size.height * 0.2f),
-                                size = Size(size.width * 0.1f, size.height * 0.65f),
-                                cornerRadius = CornerRadius(4.dp.toPx())
-                            )
-                            // 书页线条
-                            for (i in 1..3) {
-                                val lineY = size.height * (0.35f + i * 0.12f)
-                                drawLine(
-                                    color = bookLine,
-                                    start = Offset(size.width * 0.32f, lineY),
-                                    end = Offset(size.width * 0.75f, lineY),
-                                    strokeWidth = 2.dp.toPx()
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            stringResource(R.string.statistics_no_data),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                        )
-                        Text(
-                            stringResource(R.string.statistics_no_data_chart_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                        )
-                    }
-                }
-            } else {
-                val maxMinutes = trend.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
-                val avgMinutesFloat = trend.map { it.minutes }.average().toFloat()
-                val chartHeight = 132.dp
-                val minuteLabelHeight = 14.dp
-                val barAreaHeight = chartHeight - minuteLabelHeight
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(chartHeight),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.Bottom,
-                        ) {
-                            trend.forEach { day ->
-                                val heightFraction = if (day.minutes <= 0) {
-                                    0.06f
-                                } else {
-                                    (day.minutes.toFloat() / maxMinutes).coerceIn(0.12f, 1f)
-                                }
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    if (day.minutes > 0) {
-                                        Text(
-                                            text = "${day.minutes}",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Medium,
-                                            ),
-                                            color = MaterialTheme.colorScheme.primary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            modifier = Modifier.height(minuteLabelHeight),
-                                        )
-                                    } else {
-                                        Spacer(modifier = Modifier.height(minuteLabelHeight))
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .width(14.dp)
-                                            .height(barAreaHeight * heightFraction)
-                                            .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
-                                            .background(
-                                                if (day.minutes > 0) {
-                                                    Brush.verticalGradient(
-                                                        colors = listOf(
-                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-                                                            MaterialTheme.colorScheme.primary,
-                                                        ),
-                                                    )
-                                                } else {
-                                                    Brush.verticalGradient(
-                                                        colors = listOf(
-                                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                                            MaterialTheme.colorScheme.surfaceVariant,
-                                                        ),
-                                                    )
-                                                },
-                                            ),
-                                    )
-                                }
-                            }
-                        }
-
-                        if (hasReadingData && avgMinutesFloat > 0) {
-                            val avgFraction = (avgMinutesFloat / maxMinutes).coerceIn(0f, 1f)
-                            val density = androidx.compose.ui.platform.LocalDensity.current
-                            val lineHeightPx = with(density) {
-                                chartHeight.toPx() - minuteLabelHeight.toPx() -
-                                    barAreaHeight.toPx() * avgFraction
-                            }
-                            val refLineColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
-
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                drawLine(
-                                    color = refLineColor,
-                                    start = Offset(0f, lineHeightPx),
-                                    end = Offset(size.width, lineHeightPx),
-                                    strokeWidth = 1.5.dp.toPx(),
-                                    pathEffect = PathEffect.dashPathEffect(
-                                        intervals = floatArrayOf(8.dp.toPx(), 6.dp.toPx()),
-                                    ),
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.Bottom,
                     ) {
                         trend.forEach { day ->
-                            Text(
-                                text = day.dayOfWeek,
+                            val heightFraction = if (day.minutes <= 0) {
+                                0.06f
+                            } else {
+                                (day.minutes.toFloat() / maxMinutes).coerceIn(0.12f, 1f)
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                color = MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = if (day.minutes > 0) 0.85f else 0.45f,
+                            ) {
+                                if (day.minutes > 0) {
+                                    Text(
+                                        text = "${day.minutes}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        modifier = Modifier.height(minuteLabelHeight),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.height(minuteLabelHeight))
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .width(18.dp)
+                                        .height(barAreaHeight * heightFraction)
+                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                        .background(
+                                            if (day.minutes > 0) {
+                                                Brush.verticalGradient(
+                                                    colors = listOf(
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                                        MaterialTheme.colorScheme.primary,
+                                                    ),
+                                                )
+                                            } else {
+                                                Brush.verticalGradient(
+                                                    colors = listOf(
+                                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                        MaterialTheme.colorScheme.surfaceVariant,
+                                                    ),
+                                                )
+                                            },
+                                        ),
+                                )
+                            }
+                        }
+                    }
+
+                    if (hasReadingData && avgMinutesFloat > 0) {
+                        val avgFraction = (avgMinutesFloat / maxMinutes).coerceIn(0f, 1f)
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        val lineHeightPx = with(density) {
+                            chartHeight.toPx() - minuteLabelHeight.toPx() -
+                                barAreaHeight.toPx() * avgFraction
+                        }
+                        val refLineColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
+
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawLine(
+                                color = refLineColor,
+                                start = Offset(0f, lineHeightPx),
+                                end = Offset(size.width, lineHeightPx),
+                                strokeWidth = 1.5.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(
+                                    intervals = floatArrayOf(8.dp.toPx(), 6.dp.toPx()),
                                 ),
                             )
                         }
                     }
+                }
 
-                    if (!hasReadingData) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    trend.forEach { day ->
                         Text(
-                            text = stringResource(R.string.statistics_trend_empty_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            modifier = Modifier.fillMaxWidth(),
+                            text = day.dayOfWeek,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = if (day.minutes > 0) 0.85f else 0.45f,
+                            ),
                         )
                     }
+                }
+
+                if (!hasReadingData) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.statistics_trend_empty_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
@@ -577,48 +538,67 @@ private fun ReadingTrendCard(trend: List<DailyReading>) {
 }
 
 @Composable
-private fun RecentlyReadBooks(books: List<BookEntity>, navController: NavController) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+private fun EmptyTrendIllustration() {
+    val bookPaper = MaterialTheme.colorScheme.surfaceVariant
+    val bookSpine = MaterialTheme.colorScheme.outlineVariant
+    val bookLine = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    Canvas(modifier = Modifier.size(80.dp)) {
+        drawRoundRect(
+            color = bookPaper,
+            topLeft = Offset(size.width * 0.15f, size.height * 0.2f),
+            size = Size(size.width * 0.7f, size.height * 0.65f),
+            cornerRadius = CornerRadius(4.dp.toPx()),
         )
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp)
-        ) {
-            Text(
-                stringResource(R.string.statistics_recent_reading),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                )
+        drawRoundRect(
+            color = bookSpine,
+            topLeft = Offset(size.width * 0.15f, size.height * 0.2f),
+            size = Size(size.width * 0.1f, size.height * 0.65f),
+            cornerRadius = CornerRadius(4.dp.toPx()),
+        )
+        for (i in 1..3) {
+            val lineY = size.height * (0.35f + i * 0.12f)
+            drawLine(
+                color = bookLine,
+                start = Offset(size.width * 0.32f, lineY),
+                end = Offset(size.width * 0.75f, lineY),
+                strokeWidth = 2.dp.toPx(),
             )
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
+@Composable
+private fun RecentlyReadBooks(books: List<BookEntity>, navController: NavController) {
+    StatisticsGlassCard {
+        StatisticsSectionHeader(
+            icon = Icons.Default.History,
+            title = stringResource(R.string.statistics_recent_reading),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
 
-            if (books.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(R.string.statistics_no_recent_records),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                    )
+        if (books.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.statistics_no_recent_records),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                )
+            }
+        } else {
+            val displayed = books.take(5)
+            displayed.forEachIndexed { index, book ->
+                BookProgressItem(book) {
+                    navController.navigate(space.liushenme.markdownreader.navigation.AppRoutes.reader(book.id))
                 }
-            } else {
-                val displayed = books.take(5)
-                displayed.forEachIndexed { index, book ->
-                    BookProgressItem(book) {
-                        navController.navigate(space.liushenme.markdownreader.navigation.AppRoutes.reader(book.id))
-                    }
-                    if (index < displayed.lastIndex) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
+                if (index < displayed.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 64.dp, top = 8.dp, bottom = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    )
                 }
             }
         }
@@ -630,51 +610,58 @@ private fun BookProgressItem(book: BookEntity, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 封面颜色块
         val coverColor = BookCoverColors[book.coverColor % BookCoverColors.size]
 
         Box(
             modifier = Modifier
-                .size(40.dp, 56.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(coverColor)
-        )
+                .size(44.dp, 58.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(coverColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = book.title.firstOrNull()?.toString() ?: "书",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                ),
+            )
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = book.title,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Medium
-                ),
-                maxLines = 1
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (!book.author.isNullOrEmpty()) {
                 Text(
                     text = book.author,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // 进度条
+            Spacer(modifier = Modifier.height(5.dp))
             LinearProgressIndicator(
                 progress = { book.readingProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp),
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
             )
-
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = if (book.isFinishedReading()) {
                     stringResource(R.string.bookshelf_finished)
@@ -682,16 +669,15 @@ private fun BookProgressItem(book: BookEntity, onClick: () -> Unit) {
                     "${(book.readingProgress * 100).toInt()}%"
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
         }
 
-        // 点击提示箭头
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = stringResource(R.string.statistics_open_reading_cd),
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -804,10 +790,14 @@ private fun StatisticsScreenPreviewImpl(navController: NavController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(pageBg)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .background(pageBg),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 24.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { StatisticsOverview(stats) }
             item { WeeklyReadingGoalCard(trend) }

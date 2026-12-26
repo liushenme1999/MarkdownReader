@@ -153,8 +153,6 @@ fun ProfileScreen(
                 .padding(horizontal = 20.dp)
         ) {
             // ========== 用户头像区域 ==========
-            Spacer(modifier = Modifier.height(12.dp))
-
             ProfileHeaderSection(
                 profile = profile,
                 onAvatarPicked = viewModel::updateAvatar,

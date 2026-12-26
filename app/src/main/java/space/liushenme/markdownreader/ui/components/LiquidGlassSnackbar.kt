@@ -1,9 +1,8 @@
 package space.liushenme.markdownreader.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,10 +49,10 @@ fun LiquidGlassSnackbarHost(
 @Composable
 private fun LiquidGlassSnackbar(data: SnackbarData) {
     val visuals = data.visuals
+    // 胶囊按内容自适应宽度：短提示不要拉成整屏，长提示最多占 560dp 并自动换行。
     LiquidGlassSurface(
         modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .fillMaxWidth()
             .widthIn(max = 560.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(24.dp),
@@ -61,22 +60,21 @@ private fun LiquidGlassSnackbar(data: SnackbarData) {
         strong = true,
         shadowElevation = 12.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             Text(
                 text = visuals.message,
-                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             visuals.actionLabel?.let { label ->
-                TextButton(onClick = { data.performAction() }) {
+                TextButton(
+                    onClick = { data.performAction() },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
                     Text(
                         text = label,
                         color = MaterialTheme.colorScheme.primary,
