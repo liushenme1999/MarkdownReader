@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,7 +46,6 @@ import androidx.navigation.NavController
 import space.liushenme.markdownreader.R
 import space.liushenme.markdownreader.data.repository.UserProfileRepository
 import space.liushenme.markdownreader.ui.components.LiquidGlassAlertDialog
-import space.liushenme.markdownreader.ui.components.LiquidGlassButton
 import space.liushenme.markdownreader.ui.components.LiquidGlassSheet
 import space.liushenme.markdownreader.ui.components.LiquidGlassSurface
 import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
@@ -243,63 +244,91 @@ private fun AvatarSourceSheet(
     onPickFromGallery: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    LiquidGlassSheet(onDismissRequest = onDismiss) {
+    // 轻量底部操作表：不再对编辑页做窗口背景模糊，只留一层淡淡的 scrim 和卡片阴影，
+    // 两个选项合成一张玻璃卡片，「取消」单独一枚。
+    LiquidGlassSheet(
+        onDismissRequest = onDismiss,
+        blurBackground = false,
+        scrimColor = Color.Black.copy(alpha = 0.10f),
+        containerColor = Color.Transparent,
+        showDragHandle = false,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(top = 8.dp, bottom = 16.dp),
+                .padding(horizontal = 12.dp)
+                .padding(top = 4.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SheetActionButton(
-                label = stringResource(R.string.profile_edit_take_photo),
-                onClick = onTakePhoto,
-            )
-            SheetActionButton(
-                label = stringResource(R.string.profile_edit_pick_from_gallery),
-                onClick = onPickFromGallery,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            SheetActionButton(
-                label = stringResource(R.string.action_cancel),
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                strong = true,
+                shadowElevation = 8.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                ) {
+                    AvatarSheetOption(
+                        label = stringResource(R.string.profile_edit_take_photo),
+                        onClick = onTakePhoto,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    )
+                    AvatarSheetOption(
+                        label = stringResource(R.string.profile_edit_pick_from_gallery),
+                        onClick = onPickFromGallery,
+                    )
+                }
+            }
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                strong = true,
+                shadowElevation = 6.dp,
                 onClick = onDismiss,
-                strong = false,
-            )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SheetActionButton(
+private fun AvatarSheetOption(
     label: String,
     onClick: () -> Unit,
-    strong: Boolean = true,
 ) {
-    LiquidGlassButton(
-        onClick = onClick,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp),
-        strong = strong,
-        contentPadding = PaddingValues(0.dp),
-        tint = MaterialTheme.colorScheme.surface,
+            .clickable(onClick = onClick)
+            .padding(vertical = 18.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = if (strong) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                },
-                textAlign = TextAlign.Center,
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
