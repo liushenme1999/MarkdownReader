@@ -145,14 +145,15 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(shelfBg)
-                .padding(
-                    top = paddingValues.calculateTopPadding(),
-                    bottom = paddingValues.calculateBottomPadding(),
-                )
+                // 外层主 Scaffold 已应用状态栏 inset；这里若再应用一次内层 Scaffold 的
+                // calculateTopPadding()，会重复留出一条状态栏高度的空白（看起来像标题栏）。
+                .padding(bottom = paddingValues.calculateBottomPadding())
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
             // ========== 用户头像区域 ==========
+            Spacer(modifier = Modifier.height(12.dp))
+
             ProfileHeaderSection(
                 profile = profile,
                 onAvatarPicked = viewModel::updateAvatar,
