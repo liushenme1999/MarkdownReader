@@ -342,7 +342,10 @@ fun BookshelfScreen(
     // 顶部标签的高亮直接跟 pager 的实时目标页走（只用于显示，不写状态、不触发
     // animateScrollToPage）：滑动越过半页即切换，但没有反馈回路，所以顺滑跟手。
     val pagerSelectedGroup = if (pagerReady) {
-        visibleTabs.getOrNull(pagerState.targetPage)?.filterKey ?: selectedGroup
+        // 注意：「全部」分组的 filterKey 合法地就是 null，不能用 `?.filterKey ?: selectedGroup`
+        // 兜底，否则滑回「全部」时会误用旧的收藏分组，标签高亮停在收藏。
+        val targetTab = visibleTabs.getOrNull(pagerState.targetPage)
+        if (targetTab != null) targetTab.filterKey else selectedGroup
     } else {
         selectedGroup
     }
