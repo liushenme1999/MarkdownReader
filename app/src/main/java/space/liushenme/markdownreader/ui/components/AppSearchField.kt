@@ -44,6 +44,8 @@ fun AppSearchField(
     clearContentDescription: String = stringResource(R.string.search_clear_cd),
     /** 为 true 时进入页面自动聚焦并弹出键盘。 */
     autoFocus: Boolean = false,
+    /** 键盘「搜索」键的动作；搜索历史等页面用它提交搜索词。 */
+    onSearch: () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(24.dp)
     val bg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -108,7 +110,10 @@ fun AppSearchField(
                     imeAction = ImeAction.Search,
                 ),
                 keyboardActions = KeyboardActions(
-                    onSearch = { keyboardController?.hide() },
+                    onSearch = {
+                        onSearch()
+                        keyboardController?.hide()
+                    },
                 ),
                 decorationBox = { innerTextField ->
                     Box {

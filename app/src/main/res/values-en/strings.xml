@@ -58,6 +58,8 @@
     <string name="bookshelf_selected_count">%1$d selected</string>
     <string name="bookshelf_search_placeholder">Search title or author…</string>
     <string name="bookshelf_search_cd">Search</string>
+    <string name="bookshelf_search_history_title">Search history</string>
+    <string name="bookshelf_search_history_clear">Clear</string>
     <string name="bookshelf_search_title">Search books</string>
     <string name="bookshelf_more_cd">More</string>
     <string name="bookshelf_menu_local_import">Import from device</string>

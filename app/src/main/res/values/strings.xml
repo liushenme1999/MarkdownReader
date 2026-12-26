@@ -65,6 +65,8 @@
     <string name="bookshelf_selected_count">已选 %1$d 本</string>
     <string name="bookshelf_search_placeholder">搜索书名或作者…</string>
     <string name="bookshelf_search_cd">搜索</string>
+    <string name="bookshelf_search_history_title">搜索历史</string>
+    <string name="bookshelf_search_history_clear">清空</string>
     <string name="bookshelf_search_title">搜索书籍</string>
     <string name="bookshelf_more_cd">更多</string>
     <string name="bookshelf_menu_local_import">本地导入</string>

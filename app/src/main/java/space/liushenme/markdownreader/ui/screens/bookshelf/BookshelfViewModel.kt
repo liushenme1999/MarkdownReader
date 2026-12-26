@@ -14,6 +14,7 @@ import space.liushenme.markdownreader.data.local.entity.ShelfGroups
 import space.liushenme.markdownreader.data.repository.IBookRepository
 import space.liushenme.markdownreader.data.repository.GitProjectRepository
 import space.liushenme.markdownreader.data.repository.ReaderSettingsRepository
+import space.liushenme.markdownreader.data.repository.SearchHistoryRepository
 import space.liushenme.markdownreader.data.repository.IShelfGroupRepository
 import space.liushenme.markdownreader.git.GitCloneException
 import space.liushenme.markdownreader.git.GitHubRepoUrlParser
@@ -77,6 +78,7 @@ class BookshelfViewModel @Inject constructor(
     private val readerSettingsRepository: ReaderSettingsRepository,
     private val backupManager: BackupManager,
     private val gitPullCoordinator: GitProjectPullCoordinator,
+    private val searchHistoryRepository: SearchHistoryRepository,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -94,6 +96,13 @@ class BookshelfViewModel @Inject constructor(
 
     val gridColumns = readerSettingsRepository.bookshelfGridColumns
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BookshelfGridColumns.DEFAULT)
+
+    val searchHistory = searchHistoryRepository.history
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun recordSearchQuery(query: String) = searchHistoryRepository.recordAsync(query)
+
+    fun clearSearchHistory() = searchHistoryRepository.clearAsync()
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()

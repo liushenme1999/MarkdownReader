@@ -43,6 +43,7 @@ import space.liushenme.markdownreader.data.preferences.PreferenceNumbers
 import space.liushenme.markdownreader.data.preferences.readerPreferencesDataStore
 import space.liushenme.markdownreader.data.repository.ReaderSettingsRepository
 import space.liushenme.markdownreader.data.repository.WebDavConfig
+import space.liushenme.markdownreader.data.repository.SEARCH_HISTORY_PREF_KEY
 import space.liushenme.markdownreader.data.repository.WebDavConfigRepository
 import space.liushenme.markdownreader.data.webdav.Authorization
 import space.liushenme.markdownreader.data.webdav.WebDav
@@ -1460,5 +1461,6 @@ class BackupManager @Inject constructor(
 }
 
 internal fun isSharedPreferenceKeyBackedUp(name: String): Boolean =
-    name !in WebDavConfigRepository.WEBDAV_PREF_KEYS &&
+    name != SEARCH_HISTORY_PREF_KEY &&
+        name !in WebDavConfigRepository.WEBDAV_PREF_KEYS &&
         name !in ReaderSettingsRepository.DEVICE_LOCAL_PREF_KEYS

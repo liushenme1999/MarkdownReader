@@ -3,6 +3,7 @@ package space.liushenme.markdownreader.data.backup
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import space.liushenme.markdownreader.data.repository.SEARCH_HISTORY_PREF_KEY
 
 /** 按格式的阅读样式键必须随 WebDAV 备份同步，否则换设备会丢样式。 */
 class ProfilePrefsBackupTest {
@@ -31,5 +32,6 @@ class ProfilePrefsBackupTest {
     fun deviceLocalAndWebDavKeysStayOutOfBackup() {
         assertFalse(isSharedPreferenceKeyBackedUp("bookshelf_layout_mode"))
         assertFalse(isSharedPreferenceKeyBackedUp("bookshelf_grid_columns"))
+        assertFalse(isSharedPreferenceKeyBackedUp(SEARCH_HISTORY_PREF_KEY))
     }
 }
