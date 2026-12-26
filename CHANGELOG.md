@@ -4,7 +4,7 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
-## [1.5.0] - 2026-12-23
+## [1.5.0] - 2026-12-26
 
 ### 新增 · Liquid Glass 视觉与交互
 - 书架 / 我的页底部导航改为**悬浮玻璃胶囊**（选中项为可滑动的 tinted lens，弹簧过渡、按压缩放），
@@ -77,7 +77,9 @@
 - 新增 `LiquidGlassPolicyTest`：API 级别 / 省电 / 动画缩放降级规则
 - 新增 `MarkdownPreprocessorTest` 5 例：fenced Python 比较运算、行内 code、~~~ 围栏、引用块内围栏、
   `prepare` 全流程不产生 `<mark>`
-- 全量单测 732 例、detekt 通过
+- 新增 `SearchHistoryPolicyTest` 4 例：搜索词 trim、忽略大小写去重并置顶、空词不改历史、最多 12 条；
+  `ProfilePrefsBackupTest` 补充断言搜索历史键不进入 WebDAV 备份
+- 全量单测 736 例、detekt 通过
 - 平板实测：玻璃底栏 / 我的页 / 阅读工具栏 / 设置弹层 / 清理缓存对话框正常显示，
   设置弹层与对话框背景模糊生效；代码框 `if name == "read_document"` 正常显示、正文 `==高亮==` 仍生效
 

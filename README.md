@@ -8,7 +8,7 @@
 | **包名** | `space.liushenme.markdownreader` |
 | **最低系统** | Android 7.0 (API 24) |
 | **目标 SDK** | 35 |
-| **当前版本** | 1.4.10 (versionCode 55) |
+| **当前版本** | 1.5.0 (versionCode 57) |
 | **仓库** | [github.com/liukejun1999/MarkdownReader](https://github.com/liushenme1999/MarkdownReader) |
 
 ## 安装包下载
@@ -17,6 +17,7 @@
 
 | 版本 | 下载 | 大小约 |
 |------|------|--------|
+| **1.5.0** | [MD._release_1.5.0.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.5.0/MD._release_1.5.0.apk) | 8.5 MB |
 | **1.4.10** | [MD._release_1.4.10.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.10/MD._release_1.4.10.apk) | 8.4 MB |
 | 1.4.9 | [MD._release_1.4.9.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.9/MD._release_1.4.9.apk) | 8.4 MB |
 | 1.4.8 | [MD._release_1.4.8.apk](https://github.com/liushenme1999/MarkdownReader/releases/download/v1.4.8/MD._release_1.4.8.apk) | 8.4 MB |
@@ -91,6 +92,15 @@
 - 书签与划线列表结合源码锚点、真实划线 ID 和目标窗口渲染状态精确跳转
 - 书签与笔记管理（搜索、跳转、删除）
 - 导出为 Markdown 或 JSON
+
+### 界面与交互（1.5.0）
+
+- **Liquid Glass 视觉**：底部导航、阅读工具栏、弹层、对话框与卡片使用统一的悬浮玻璃设计；
+  按压缩放与弹簧过渡，支持深色主题、API < 31 / 省电 / 关闭动画缩放时的静态降级
+- **跟手横向滑动**：书架分组间、书架 ↔「我的」整页跟随手指推入推出；顶部标签与底部导航
+  的选中态实时跟随，分组选择保留上次停留位置
+- **搜索历史**：搜索书籍页记录最近 12 条关键词，可点选回填、一键清空；仅保存在本机，
+  不参与 WebDAV 备份
 
 ### 阅读统计与个人中心
 
