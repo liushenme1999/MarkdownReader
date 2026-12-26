@@ -1,9 +1,19 @@
 package space.liushenme.markdownreader.navigation
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -14,7 +24,7 @@ import space.liushenme.markdownreader.model.LegalWebDocument
 import space.liushenme.markdownreader.ui.screens.legal.LegalWebScreen
 import space.liushenme.markdownreader.ui.screens.legal.ServiceAgreementScreen
 import space.liushenme.markdownreader.ui.screens.bookshelf.BookshelfLayoutScreen
-import space.liushenme.markdownreader.ui.screens.bookshelf.BookshelfScreen
+import space.liushenme.markdownreader.ui.screens.bookshelf.BookshelfProfilePager
 import space.liushenme.markdownreader.ui.screens.bookshelf.BookshelfSearchScreen
 import space.liushenme.markdownreader.ui.screens.bookshelf.GroupManagementScreen
 import space.liushenme.markdownreader.ui.screens.notes.NotesScreen
@@ -30,6 +40,8 @@ import space.liushenme.markdownreader.ui.screens.reader.ReaderScreen
 import space.liushenme.markdownreader.ui.screens.statistics.StatisticsScreen
 import space.liushenme.markdownreader.ui.screens.weblink.WebLinkScreen
 
+private const val TOP_LEVEL_SLIDE_DURATION_MS = 280
+
 @Composable
 fun AppNavHost(
     navController: NavHostController,
@@ -40,15 +52,55 @@ fun AppNavHost(
     onSelectionModeChange: (Boolean) -> Unit = {},
     bookshelfSelectedGroup: String? = null,
     onBookshelfSelectedGroupChange: (String?) -> Unit = {},
+    showProfilePage: Boolean = false,
+    onShowProfilePageChange: (Boolean) -> Unit = {},
 ) {
+    // 顶层「书架 ↔ 我的」整页推移：下一屏从右侧推入，返回时方向相反。
+    // 其余目的地保持 Navigation 默认的 700ms 淡入淡出，不改变二级页面观感。
+    val topLevelEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+        when {
+            initialState.destination.route == AppRoutes.BOOKSHELF &&
+                targetState.destination.route == AppRoutes.PROFILE ->
+                slideInHorizontally(
+                    tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = FastOutSlowInEasing),
+                ) { it }
+            initialState.destination.route == AppRoutes.PROFILE &&
+                targetState.destination.route == AppRoutes.BOOKSHELF ->
+                slideInHorizontally(
+                    tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = FastOutSlowInEasing),
+                ) { -it }
+            else -> fadeIn(tween(700))
+        }
+    }
+    val topLevelExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+        when {
+            initialState.destination.route == AppRoutes.BOOKSHELF &&
+                targetState.destination.route == AppRoutes.PROFILE ->
+                slideOutHorizontally(
+                    tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = FastOutSlowInEasing),
+                ) { -it }
+            initialState.destination.route == AppRoutes.PROFILE &&
+                targetState.destination.route == AppRoutes.BOOKSHELF ->
+                slideOutHorizontally(
+                    tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = FastOutSlowInEasing),
+                ) { it }
+            else -> fadeOut(tween(700))
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier,
+        enterTransition = topLevelEnter,
+        exitTransition = topLevelExit,
+        popEnterTransition = topLevelEnter,
+        popExitTransition = topLevelExit,
     ) {
         composable(AppRoutes.BOOKSHELF) {
-            BookshelfScreen(
+            BookshelfProfilePager(
                 navController = navController,
+                showProfilePage = showProfilePage,
+                onShowProfilePageChange = onShowProfilePageChange,
                 onSelectionModeChange = onSelectionModeChange,
                 pendingExternalUri = pendingOpenUri,
                 onPendingExternalUriConsumed = onPendingExternalUriConsumed,

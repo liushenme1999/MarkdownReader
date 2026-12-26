@@ -6,10 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
@@ -70,11 +73,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -141,6 +146,32 @@ private fun mergeShelfItems(
         )
 }
 
+/** 分组筛选结果，供外层多选状态与转场页面复用，避免两处筛选规则不一致。 */
+private fun booksForShelfGroup(books: List<BookEntity>, groupKey: String?): List<BookEntity> =
+    when (groupKey) {
+        null -> books
+        ShelfGroups.FAVORITES_SENTINEL -> books.filter { it.isFavorite }
+        else -> books.filter { it.shelfGroup == groupKey }
+    }
+
+private fun projectsForShelfGroup(
+    projects: List<GitProjectEntity>,
+    groupKey: String?,
+): List<GitProjectEntity> = when (groupKey) {
+    null -> projects
+    ShelfGroups.FAVORITES_SENTINEL -> projects.filter { it.isFavorite }
+    else -> projects.filter { it.shelfGroup == groupKey }
+}
+
+private fun shelfItemsForGroup(
+    books: List<BookEntity>,
+    projects: List<GitProjectEntity>,
+    groupKey: String?,
+): List<ShelfCardItem> = mergeShelfItems(
+    booksForShelfGroup(books, groupKey),
+    projectsForShelfGroup(projects, groupKey),
+)
+
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun BookshelfScreen(
@@ -150,6 +181,7 @@ fun BookshelfScreen(
     onPendingExternalUriConsumed: () -> Unit = {},
     selectedGroup: String? = null,
     onSelectedGroupChange: (String?) -> Unit = {},
+    onShowProfilePageChange: (Boolean) -> Unit = {},
     viewModel: BookshelfViewModel = hiltViewModel(),
 ) {
     val windowSize = LocalWindowInfo.current.containerSize
@@ -203,26 +235,42 @@ fun BookshelfScreen(
         shelfGroups.filter { !it.isSystemGroup }.map { it.name }
     }
 
-    LaunchedEffect(visibleTabs, selectedGroup) {
-        val keys = visibleTabs.map { it.filterKey }.toSet()
-        if (selectedGroup !in keys) {
-            onSelectedGroupChange(visibleTabs.firstOrNull()?.filterKey)
+    // 分组页用 HorizontalPager 实现真正的跟手拖动：相邻分组实时进入视口。
+    val pagerState = rememberPagerState(
+        initialPage = 0,
+        pageCount = { visibleTabs.size.coerceAtLeast(1) },
+    )
+    var pagerReady by remember { mutableStateOf(false) }
+
+    LaunchedEffect(visibleTabs, selectedGroup, pagerState) {
+        if (visibleTabs.isEmpty()) return@LaunchedEffect
+        val targetIndex = visibleTabs.indexOfFirst { it.filterKey == selectedGroup }
+        if (targetIndex < 0) {
+            onSelectedGroupChange(visibleTabs.first().filterKey)
+            return@LaunchedEffect
+        }
+        if (!pagerReady) {
+            // 首次进入 / 从「我的」回来时直接对齐到上次分组，不播放跨页动画。
+            pagerState.scrollToPage(targetIndex)
+            pagerReady = true
+        } else if (pagerState.currentPage != targetIndex) {
+            // 点击分组标签同样走 pager，这样保留与手势一致的整页推移。
+            pagerState.animateScrollToPage(targetIndex)
+        }
+    }
+    LaunchedEffect(pagerState, visibleTabs, pagerReady) {
+        if (!pagerReady || visibleTabs.isEmpty()) return@LaunchedEffect
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            val key = visibleTabs.getOrNull(page)?.filterKey ?: return@collect
+            onSelectedGroupChange(key)
         }
     }
 
     val displayedBooks = remember(books, selectedGroup) {
-        when (selectedGroup) {
-            null -> books
-            ShelfGroups.FAVORITES_SENTINEL -> books.filter { it.isFavorite }
-            else -> books.filter { it.shelfGroup == selectedGroup }
-        }
+        booksForShelfGroup(books, selectedGroup)
     }
     val displayedProjects = remember(gitProjects, selectedGroup) {
-        when (selectedGroup) {
-            null -> gitProjects
-            ShelfGroups.FAVORITES_SENTINEL -> gitProjects.filter { it.isFavorite }
-            else -> gitProjects.filter { it.shelfGroup == selectedGroup }
-        }
+        projectsForShelfGroup(gitProjects, selectedGroup)
     }
     val shelfItems = remember(displayedBooks, displayedProjects) {
         mergeShelfItems(displayedBooks, displayedProjects)
@@ -320,38 +368,34 @@ fun BookshelfScreen(
     val managementVisible = selectionMode && selectionCount > 0
     val gridBottomPadding = 116.dp + if (managementVisible) 80.dp else 0.dp
 
-    // 在书架内容区左右滑动切换分组；最右一组继续向左滑进入「我的」。
-    // 顶部分组条 / 搜索按钮自身是横向滚动或点击控件，所以手势只挂在内容区，不抢它们的事件。
-    val shelfSwipeModifier = if (selectionMode) {
-        Modifier
-    } else {
+    // 分组间的拖动交给 HorizontalPager 跟手处理。到了最右一组，pager 没有下一页；
+    // 这里在 Initial 阶段旁路观察（不消费事件），向左拖过阈值松手后进入「我的」。
+    val atLastGroup = visibleTabs.isNotEmpty() &&
+        visibleTabs.lastOrNull()?.filterKey == selectedGroup
+    val edgeToProfileModifier = if (!selectionMode && atLastGroup) {
         Modifier.pointerInput(visibleTabs, selectedGroup) {
-            var totalDrag = 0f
             val threshold = 64.dp.toPx()
-            detectHorizontalDragGestures(
-                onDragStart = { totalDrag = 0f },
-                onHorizontalDrag = { change, dragAmount ->
-                    change.consume()
-                    totalDrag += dragAmount
-                },
-                onDragEnd = {
-                    val currentIndex = visibleTabs.indexOfFirst { it.filterKey == selectedGroup }
-                    if (totalDrag <= -threshold) {
-                        if (currentIndex in 0 until visibleTabs.lastIndex) {
-                            onSelectedGroupChange(visibleTabs[currentIndex + 1].filterKey)
-                        } else if (visibleTabs.isNotEmpty()) {
-                            navController.navigate(AppRoutes.PROFILE) {
-                                popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var totalX = 0f
+                var totalY = 0f
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    totalX += change.position.x - change.previousPosition.x
+                    totalY += change.position.y - change.previousPosition.y
+                    if (!change.pressed) {
+                        if (totalX <= -threshold && -totalX > kotlin.math.abs(totalY)) {
+                            // 外层 pager 正常会跟手接管；这里作为松手后的兜底。
+                            onShowProfilePageChange(true)
                         }
-                    } else if (totalDrag >= threshold && currentIndex > 0) {
-                        onSelectedGroupChange(visibleTabs[currentIndex - 1].filterKey)
+                        break
                     }
-                },
-            )
+                }
+            }
         }
+    } else {
+        Modifier
     }
 
     LaunchedEffect(selectionMode) {
@@ -556,228 +600,240 @@ fun BookshelfScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(shelfBg)
-                .then(shelfSwipeModifier)
+                .then(edgeToProfileModifier)
         ) {
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = {
-                    if (!selectionMode) viewModel.syncProgressWithCloud()
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding),
-            ) {
-                if (books.isEmpty() && gitProjects.isEmpty() && localImportJobs.isEmpty()) {
-                    // 空态也要可滚动，否则 PullToRefreshBox 收不到下拉手势
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        item(key = "empty_bookshelf") {
-                            EmptyBookshelf(
-                                onImportClick = { openImportChooser() },
-                                modifier = Modifier.fillParentMaxSize(),
-                            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = !selectionMode,
+                beyondViewportPageCount = 1,
+                key = { page -> visibleTabs.getOrNull(page)?.id ?: -1L },
+            ) { page ->
+                val pageGroup = visibleTabs.getOrNull(page)?.filterKey
+                val pageShelfItems = remember(books, gitProjects, pageGroup) {
+                    shelfItemsForGroup(books, gitProjects, pageGroup)
+                }
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = {
+                        if (!selectionMode) viewModel.syncProgressWithCloud()
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding),
+                ) {
+                    if (books.isEmpty() && gitProjects.isEmpty() && localImportJobs.isEmpty()) {
+                        // 空态也要可滚动，否则 PullToRefreshBox 收不到下拉手势
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            item(key = "empty_bookshelf") {
+                                EmptyBookshelf(
+                                    onImportClick = { openImportChooser() },
+                                    modifier = Modifier.fillParentMaxSize(),
+                                )
+                            }
                         }
-                    }
-                } else {
-                    fun onBookClick(book: BookEntity, selected: Boolean) {
-                        if (selectionMode) {
-                            selectedIds =
-                                if (selected) selectedIds - book.id else selectedIds + book.id
-                        } else {
-                            navController.navigate(AppRoutes.reader(book.id))
+                    } else {
+                        fun onBookClick(book: BookEntity, selected: Boolean) {
+                            if (selectionMode) {
+                                selectedIds =
+                                    if (selected) selectedIds - book.id else selectedIds + book.id
+                            } else {
+                                navController.navigate(AppRoutes.reader(book.id))
+                            }
                         }
-                    }
 
-                    fun onBookLongClick(book: BookEntity) {
-                        if (!selectionMode) {
-                            selectionMode = true
-                            selectedIds = setOf(book.id)
-                        } else {
-                            selectedIds =
-                                if (book.id in selectedIds) selectedIds - book.id
-                                else selectedIds + book.id
+                        fun onBookLongClick(book: BookEntity) {
+                            if (!selectionMode) {
+                                selectionMode = true
+                                selectedIds = setOf(book.id)
+                            } else {
+                                selectedIds =
+                                    if (book.id in selectedIds) selectedIds - book.id
+                                    else selectedIds + book.id
+                            }
                         }
-                    }
 
-                    fun onProjectClick(project: GitProjectEntity, selected: Boolean) {
-                        if (selectionMode) {
-                            selectedProjectIds =
-                                if (selected) {
-                                    selectedProjectIds - project.id
-                                } else {
-                                    selectedProjectIds + project.id
-                                }
-                        } else {
-                            navController.navigate(AppRoutes.project(project.id))
-                        }
-                    }
-
-                    fun onProjectLongClick(project: GitProjectEntity) {
-                        if (!selectionMode) {
-                            selectionMode = true
-                            selectedProjectIds = setOf(project.id)
-                            selectedIds = emptySet()
-                        } else {
-                            selectedProjectIds =
-                                if (project.id in selectedProjectIds) {
-                                    selectedProjectIds - project.id
-                                } else {
-                                    selectedProjectIds + project.id
-                                }
-                        }
-                    }
-
-                    when (layoutMode) {
-                        BookshelfLayoutMode.List -> {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 12.dp,
-                                    bottom = gridBottomPadding,
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                if (shelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
-                                    item(key = "group_empty_hint") {
-                                        BookshelfGroupEmptyHint()
+                        fun onProjectClick(project: GitProjectEntity, selected: Boolean) {
+                            if (selectionMode) {
+                                selectedProjectIds =
+                                    if (selected) {
+                                        selectedProjectIds - project.id
+                                    } else {
+                                        selectedProjectIds + project.id
                                     }
-                                }
-                                if (!selectionMode) {
-                                    items(
-                                        items = localImportJobs,
-                                        key = { "import_job_${it.jobId}" },
-                                    ) { job ->
-                                        ImportingListCard(
-                                            job = job,
-                                            onClick = { viewModel.notifyImportInProgress() },
-                                        )
+                            } else {
+                                navController.navigate(AppRoutes.project(project.id))
+                            }
+                        }
+
+                        fun onProjectLongClick(project: GitProjectEntity) {
+                            if (!selectionMode) {
+                                selectionMode = true
+                                selectedProjectIds = setOf(project.id)
+                                selectedIds = emptySet()
+                            } else {
+                                selectedProjectIds =
+                                    if (project.id in selectedProjectIds) {
+                                        selectedProjectIds - project.id
+                                    } else {
+                                        selectedProjectIds + project.id
                                     }
-                                }
-                                items(
-                                    items = shelfItems,
-                                    key = { it.sortKey },
-                                ) { item ->
-                                    when (item) {
-                                        is ShelfCardItem.Project -> {
-                                            val project = item.entity
-                                            val selected = project.id in selectedProjectIds
-                                            val parsed = GitHubRepoUrlParser.parse(
-                                                project.remoteUrl,
-                                            )
-                                            GitProjectListCard(
-                                                repoName = parsed?.repo
-                                                    ?: project.title,
-                                                owner = parsed?.owner.orEmpty(),
-                                                selected = selected,
-                                                selectionMode = selectionMode,
-                                                isPinned = project.isPinned,
-                                                isFavorite = project.isFavorite,
-                                                hasRemoteUpdate = project.hasRemoteUpdate,
-                                                isPulling = project.id in pullingProjectIds,
-                                                onClick = { onProjectClick(project, selected) },
-                                                onLongClick = { onProjectLongClick(project) },
+                            }
+                        }
+
+                        when (layoutMode) {
+                            BookshelfLayoutMode.List -> {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 12.dp,
+                                        bottom = gridBottomPadding,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    if (pageShelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
+                                        item(key = "group_empty_hint") {
+                                            BookshelfGroupEmptyHint()
+                                        }
+                                    }
+                                    if (!selectionMode) {
+                                        items(
+                                            items = localImportJobs,
+                                            key = { "import_job_${it.jobId}" },
+                                        ) { job ->
+                                            ImportingListCard(
+                                                job = job,
+                                                onClick = { viewModel.notifyImportInProgress() },
                                             )
                                         }
-                                        is ShelfCardItem.Book -> {
-                                            val book = item.entity
-                                            val selected = book.id in selectedIds
-                                            BookSearchResultCard(
-                                                book = book,
-                                                coverImageCache = coverImageCache,
-                                                selected = selected,
-                                                selectionMode = selectionMode,
-                                                hasRemoteUpdate = book.gitProjectId
-                                                    ?.let { gitUpdateByProjectId[it] } == true,
-                                                onClick = { onBookClick(book, selected) },
-                                                onLongClick = { onBookLongClick(book) },
-                                            )
+                                    }
+                                    items(
+                                        items = pageShelfItems,
+                                        key = { it.sortKey },
+                                    ) { item ->
+                                        when (item) {
+                                            is ShelfCardItem.Project -> {
+                                                val project = item.entity
+                                                val selected = project.id in selectedProjectIds
+                                                val parsed = GitHubRepoUrlParser.parse(
+                                                    project.remoteUrl,
+                                                )
+                                                GitProjectListCard(
+                                                    repoName = parsed?.repo
+                                                        ?: project.title,
+                                                    owner = parsed?.owner.orEmpty(),
+                                                    selected = selected,
+                                                    selectionMode = selectionMode,
+                                                    isPinned = project.isPinned,
+                                                    isFavorite = project.isFavorite,
+                                                    hasRemoteUpdate = project.hasRemoteUpdate,
+                                                    isPulling = project.id in pullingProjectIds,
+                                                    onClick = { onProjectClick(project, selected) },
+                                                    onLongClick = { onProjectLongClick(project) },
+                                                )
+                                            }
+                                            is ShelfCardItem.Book -> {
+                                                val book = item.entity
+                                                val selected = book.id in selectedIds
+                                                BookSearchResultCard(
+                                                    book = book,
+                                                    coverImageCache = coverImageCache,
+                                                    selected = selected,
+                                                    selectionMode = selectionMode,
+                                                    hasRemoteUpdate = book.gitProjectId
+                                                        ?.let { gitUpdateByProjectId[it] } == true,
+                                                    onClick = { onBookClick(book, selected) },
+                                                    onLongClick = { onBookLongClick(book) },
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                        BookshelfLayoutMode.Grid -> {
-                            LazyVerticalGrid(
-                                columns = if (portraitWindow) {
-                                    GridCells.Fixed(gridColumns)
-                                } else {
-                                    GridCells.Adaptive(
-                                        minSize = when (gridColumns) {
-                                            2 -> 220.dp
-                                            3 -> 180.dp
-                                            4 -> 144.dp
-                                            else -> 120.dp
-                                        },
-                                    )
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 12.dp,
-                                    bottom = gridBottomPadding,
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                if (shelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
-                                    item(
-                                        key = "group_empty_hint",
-                                        span = { GridItemSpan(maxLineSpan) },
-                                    ) {
-                                        BookshelfGroupEmptyHint()
-                                    }
-                                }
-                                if (!selectionMode) {
-                                    items(
-                                        items = localImportJobs,
-                                        key = { "import_job_${it.jobId}" },
-                                    ) { job ->
-                                        ImportingBookCard(
-                                            job = job,
-                                            onClick = { viewModel.notifyImportInProgress() },
+                            BookshelfLayoutMode.Grid -> {
+                                LazyVerticalGrid(
+                                    columns = if (portraitWindow) {
+                                        GridCells.Fixed(gridColumns)
+                                    } else {
+                                        GridCells.Adaptive(
+                                            minSize = when (gridColumns) {
+                                                2 -> 220.dp
+                                                3 -> 180.dp
+                                                4 -> 144.dp
+                                                else -> 120.dp
+                                            },
                                         )
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 12.dp,
+                                        bottom = gridBottomPadding,
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    if (pageShelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
+                                        item(
+                                            key = "group_empty_hint",
+                                            span = { GridItemSpan(maxLineSpan) },
+                                        ) {
+                                            BookshelfGroupEmptyHint()
+                                        }
                                     }
-                                }
-                                items(
-                                    items = shelfItems,
-                                    key = { it.sortKey },
-                                ) { item ->
-                                    when (item) {
-                                        is ShelfCardItem.Project -> {
-                                            val project = item.entity
-                                            val selected = project.id in selectedProjectIds
-                                            val parsed = GitHubRepoUrlParser.parse(
-                                                project.remoteUrl,
-                                            )
-                                            GitProjectCard(
-                                                repoName = parsed?.repo
-                                                    ?: project.title,
-                                                owner = parsed?.owner.orEmpty(),
-                                                selected = selected,
-                                                selectionMode = selectionMode,
-                                                isPinned = project.isPinned,
-                                                isFavorite = project.isFavorite,
-                                                hasRemoteUpdate = project.hasRemoteUpdate,
-                                                isPulling = project.id in pullingProjectIds,
-                                                onClick = { onProjectClick(project, selected) },
-                                                onLongClick = { onProjectLongClick(project) },
+                                    if (!selectionMode) {
+                                        items(
+                                            items = localImportJobs,
+                                            key = { "import_job_${it.jobId}" },
+                                        ) { job ->
+                                            ImportingBookCard(
+                                                job = job,
+                                                onClick = { viewModel.notifyImportInProgress() },
                                             )
                                         }
-                                        is ShelfCardItem.Book -> {
-                                            val book = item.entity
-                                            val selected = book.id in selectedIds
-                                            BookCard(
-                                                book = book,
-                                                selected = selected,
-                                                selectionMode = selectionMode,
-                                                coverImageCache = coverImageCache,
-                                                hasRemoteUpdate = book.gitProjectId
-                                                    ?.let { gitUpdateByProjectId[it] } == true,
-                                                onClick = { onBookClick(book, selected) },
-                                                onLongClick = { onBookLongClick(book) },
-                                            )
+                                    }
+                                    items(
+                                        items = pageShelfItems,
+                                        key = { it.sortKey },
+                                    ) { item ->
+                                        when (item) {
+                                            is ShelfCardItem.Project -> {
+                                                val project = item.entity
+                                                val selected = project.id in selectedProjectIds
+                                                val parsed = GitHubRepoUrlParser.parse(
+                                                    project.remoteUrl,
+                                                )
+                                                GitProjectCard(
+                                                    repoName = parsed?.repo
+                                                        ?: project.title,
+                                                    owner = parsed?.owner.orEmpty(),
+                                                    selected = selected,
+                                                    selectionMode = selectionMode,
+                                                    isPinned = project.isPinned,
+                                                    isFavorite = project.isFavorite,
+                                                    hasRemoteUpdate = project.hasRemoteUpdate,
+                                                    isPulling = project.id in pullingProjectIds,
+                                                    onClick = { onProjectClick(project, selected) },
+                                                    onLongClick = { onProjectLongClick(project) },
+                                                )
+                                            }
+                                            is ShelfCardItem.Book -> {
+                                                val book = item.entity
+                                                val selected = book.id in selectedIds
+                                                BookCard(
+                                                    book = book,
+                                                    selected = selected,
+                                                    selectionMode = selectionMode,
+                                                    coverImageCache = coverImageCache,
+                                                    hasRemoteUpdate = book.gitProjectId
+                                                        ?.let { gitUpdateByProjectId[it] } == true,
+                                                    onClick = { onBookClick(book, selected) },
+                                                    onLongClick = { onBookLongClick(book) },
+                                                )
+                                            }
                                         }
                                     }
                                 }

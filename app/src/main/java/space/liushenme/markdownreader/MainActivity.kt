@@ -245,6 +245,8 @@ private fun MainAppContent(
     var pendingExternalLink by remember { mutableStateOf<PendingExternalLink?>(null) }
     // 顶层的「我的」不属于任何书架分组；切走再滑动回来时仍要回到离开前的分组。
     var bookshelfSelectedGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    // 顶层「我的」是书架 pager 的第二页；保留独立状态以同步底部导航选中项。
+    var showProfilePage by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(navController) {
         MarkdownLinkNavigation.setupNavigation(navController) { url, proceed ->
             pendingExternalLink = PendingExternalLink(url = url, proceed = proceed)
@@ -271,10 +273,15 @@ private fun MainAppContent(
             icon = Icons.AutoMirrored.Filled.MenuBook,
             label = shelfTabLabel,
             onClick = {
-                navController.navigate(AppRoutes.BOOKSHELF) {
-                    popUpTo(navController.graph.startDestinationId) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
+                if (currentRoute == AppRoutes.BOOKSHELF) {
+                    showProfilePage = false
+                } else {
+                    showProfilePage = false
+                    navController.navigate(AppRoutes.BOOKSHELF) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
             },
         ),
@@ -282,15 +289,21 @@ private fun MainAppContent(
             icon = Icons.Default.Person,
             label = profileTabLabel,
             onClick = {
-                navController.navigate(AppRoutes.PROFILE) {
-                    popUpTo(navController.graph.startDestinationId) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
+                if (currentRoute == AppRoutes.BOOKSHELF) {
+                    showProfilePage = true
+                } else {
+                    navController.navigate(AppRoutes.PROFILE) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
             },
         ),
     )
-    val navSelectedIndex = if (currentRoute == AppRoutes.PROFILE) 1 else 0
+    val navSelectedIndex = if (currentRoute == AppRoutes.PROFILE ||
+        (currentRoute == AppRoutes.BOOKSHELF && showProfilePage)
+    ) 1 else 0
     CompositionLocalProvider(
         LocalLiquidGlassPolicy provides glassPolicy,
         LocalLiquidGlassState provides hazeState,
@@ -359,6 +372,8 @@ private fun MainAppContent(
                         onSelectionModeChange = { bookshelfHideBottomNav = it },
                         bookshelfSelectedGroup = bookshelfSelectedGroup,
                         onBookshelfSelectedGroupChange = { bookshelfSelectedGroup = it },
+                        showProfilePage = showProfilePage,
+                        onShowProfilePageChange = { showProfilePage = it },
                     )
                 }
             }
