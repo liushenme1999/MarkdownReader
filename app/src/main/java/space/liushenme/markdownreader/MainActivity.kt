@@ -62,11 +62,10 @@ import space.liushenme.markdownreader.ui.screens.consent.PrivacyConsentViewModel
 import space.liushenme.markdownreader.ui.components.LiquidGlassMainBottomBar
 import space.liushenme.markdownreader.ui.components.LiquidGlassMainNavigationRail
 import space.liushenme.markdownreader.ui.components.LiquidGlassNavItem
-import space.liushenme.markdownreader.ui.components.LocalLiquidGlassState
 import space.liushenme.markdownreader.ui.theme.glass.rememberLiquidGlassPolicy
 import space.liushenme.markdownreader.ui.theme.glass.LocalLiquidGlassPolicy
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import space.liushenme.markdownreader.ui.components.ExternalLinkWarningDialog
 import space.liushenme.markdownreader.ui.components.ShelfStyleStatusBarBackdrop
 import space.liushenme.markdownreader.ui.components.ShelfStyleStatusBarEffect
@@ -260,6 +259,10 @@ private fun MainAppContent(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val shelfPageBg = shelfStylePageBackground()
+    val appBackdrop = rememberLayerBackdrop {
+        drawRect(shelfPageBg)
+        drawContent()
+    }
     val windowSize = LocalWindowInfo.current.containerSize
     val isLandscape = isLandscapeWindow(windowSize.width, windowSize.height)
     val usesShelfStyleChrome = currentRoute in AppRoutes.shelfStyleRoutes
@@ -267,7 +270,6 @@ private fun MainAppContent(
         ShelfStyleStatusBarEffect(shelfPageBg)
     }
     val glassPolicy = rememberLiquidGlassPolicy()
-    val hazeState = rememberHazeState(blurEnabled = glassPolicy.blurEnabled)
     val shelfTabLabel = stringResource(R.string.nav_bookshelf)
     val profileTabLabel = stringResource(R.string.nav_profile)
     val navItems = listOf(
@@ -277,8 +279,10 @@ private fun MainAppContent(
             onClick = {
                 if (currentRoute == AppRoutes.BOOKSHELF) {
                     showProfilePage = false
+                    profilePageIndicator = false
                 } else {
                     showProfilePage = false
+                    profilePageIndicator = false
                     navController.navigate(AppRoutes.BOOKSHELF) {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
                         launchSingleTop = true
@@ -293,6 +297,9 @@ private fun MainAppContent(
             onClick = {
                 if (currentRoute == AppRoutes.BOOKSHELF) {
                     showProfilePage = true
+                    // Tap must move the interactive bar immediately; the pager's targetPage
+                    // callback only arrives once animateScrollToPage starts.
+                    profilePageIndicator = true
                 } else {
                     navController.navigate(AppRoutes.PROFILE) {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -308,7 +315,6 @@ private fun MainAppContent(
     ) 1 else 0
     CompositionLocalProvider(
         LocalLiquidGlassPolicy provides glassPolicy,
-        LocalLiquidGlassState provides hazeState,
     ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -368,7 +374,7 @@ private fun MainAppContent(
                         modifier = Modifier
                             .weight(1f)
                             .padding(navHostPadding)
-                            .hazeSource(hazeState),
+                            .layerBackdrop(appBackdrop),
                         pendingOpenUri = pendingOpenUri,
                         onPendingExternalUriConsumed = onPendingOpenUriConsumed,
                         onSelectionModeChange = { bookshelfHideBottomNav = it },
@@ -384,6 +390,7 @@ private fun MainAppContent(
                 LiquidGlassMainBottomBar(
                     items = navItems,
                     selectedIndex = navSelectedIndex,
+                    backdrop = appBackdrop,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -414,7 +421,14 @@ private fun MainAppContent(
 @Composable
 private fun MainBottomNavigationPreview() {
     MarkdownReaderTheme {
-        Box(modifier = Modifier.fillMaxSize()) {
+        val previewBackdrop = rememberLayerBackdrop {
+            drawRect(Color(0xFFF2F2F4))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(previewBackdrop),
+        ) {
             LiquidGlassMainBottomBar(
                 items = listOf(
                     LiquidGlassNavItem(
@@ -429,6 +443,7 @@ private fun MainBottomNavigationPreview() {
                     ),
                 ),
                 selectedIndex = 0,
+                backdrop = previewBackdrop,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

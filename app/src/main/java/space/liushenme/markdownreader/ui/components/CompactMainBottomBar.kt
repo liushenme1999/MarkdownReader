@@ -1,5 +1,9 @@
 package space.liushenme.markdownreader.ui.components
 
+import com.kyant.backdrop.Backdrop
+import space.liushenme.markdownreader.ui.components.interactive.LiquidBottomTab
+import space.liushenme.markdownreader.ui.components.interactive.LiquidBottomTabs
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -32,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +53,9 @@ import space.liushenme.markdownreader.ui.theme.appInDarkTheme
 import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 import androidx.compose.runtime.compositionLocalOf
 
-private val BottomBarHeight = 56.dp
+/** Shared with the bookshelf import button so it can align with the floating bottom bar. */
+internal val MainGlassBottomBarHeight = 56.dp
+internal val MainGlassBottomBarVerticalPadding = 4.dp
 
 data class LiquidGlassNavItem(
     val icon: ImageVector,
@@ -67,121 +74,52 @@ val LocalMainGlassNavClearance = compositionLocalOf { 0.dp }
 fun LiquidGlassMainBottomBar(
     items: List<LiquidGlassNavItem>,
     selectedIndex: Int,
+    backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
+    // LiquidBottomTabs keeps currentIndex state keyed by this lambda. Keep the lambda
+    // reference stable and feed it from rememberUpdatedState, otherwise an external
+    // selectedIndex change resets the state object the snapshotFlow is watching and the
+    // lens never animates (tap-select stays on the old tab).
+    val latestSelectedIndex = rememberUpdatedState(selectedIndex)
+    val selectedIndexProvider = remember { { latestSelectedIndex.value } }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 4.dp),
+            .padding(horizontal = 24.dp, vertical = MainGlassBottomBarVerticalPadding),
         contentAlignment = Alignment.Center,
     ) {
-        LiquidGlassSurface(
+        LiquidBottomTabs(
+            selectedTabIndex = selectedIndexProvider,
+            onTabSelected = { index -> items.getOrNull(index)?.onClick?.invoke() },
+            backdrop = backdrop,
+            tabsCount = items.size,
             modifier = Modifier
                 .fillMaxWidth(0.62f)
                 .widthIn(min = 218.dp, max = 310.dp)
-                .height(BottomBarHeight),
-            shape = LiquidGlassTokens.CapsuleShape,
-            tint = MaterialTheme.colorScheme.surface,
-            strong = true,
-            blur = true,
-            shadowElevation = 18.dp,
+                .height(MainGlassBottomBarHeight),
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val slotWidth = maxWidth / items.size.coerceAtLeast(1)
-                val indicatorOffset by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
-                    animationSpec = spring(
-                        dampingRatio = 0.66f,
-                        stiffness = 360f,
-                    ),
-                    label = "liquidNavIndicator",
-                )
-                val dark = appInDarkTheme()
-                // A tinted "lens" inside the single glass surface: no second Haze layer.
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .width(slotWidth)
-                        .fillMaxHeight()
-                        .padding(5.dp)
-                        .clip(LiquidGlassTokens.CapsuleShape)
-                        .background(
-                            MainNavTabSelectedTint.copy(alpha = if (dark) 0.30f else 0.20f),
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                                listOf(
-                                    Color.White.copy(alpha = if (dark) 0.38f else 0.68f),
-                                    Color.White.copy(alpha = 0.06f),
-                                ),
-                            ),
-                            shape = LiquidGlassTokens.CapsuleShape,
+            items.forEach { item ->
+                LiquidBottomTab(onClick = item.onClick) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.label,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
                         ),
-                )
-                Row(modifier = Modifier.fillMaxSize()) {
-                    items.forEachIndexed { index, item ->
-                        LiquidGlassMainNavTab(
-                            item = item,
-                            selected = index == selectedIndex,
-                            onClick = item.onClick,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LiquidGlassMainNavTab(
-    item: LiquidGlassNavItem,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val tint by animateColorAsState(
-        targetValue = if (selected) MainNavTabSelectedTint else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "liquidNavTint",
-    )
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .selectable(
-                selected = selected,
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .graphicsLayer {
-                val s = if (pressed) 0.93f else 1f
-                scaleX = s
-                scaleY = s
-            }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-    ) {
-        Icon(
-            imageVector = item.icon,
-            contentDescription = item.label,
-            tint = tint,
-            modifier = Modifier.size(23.dp),
-        )
-        Text(
-            text = item.label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            ),
-            color = tint,
-            maxLines = 1,
-        )
     }
 }
 

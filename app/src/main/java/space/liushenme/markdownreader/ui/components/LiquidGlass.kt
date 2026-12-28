@@ -33,6 +33,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -43,65 +51,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import space.liushenme.markdownreader.ui.theme.appInDarkTheme
 import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassPolicy
 import space.liushenme.markdownreader.ui.theme.glass.LiquidGlassTokens
 import space.liushenme.markdownreader.ui.theme.glass.LocalLiquidGlassPolicy
-
-/** Shared in-window Haze source; null means the static-glass fallback is used. */
-val LocalLiquidGlassState = staticCompositionLocalOf<HazeState?> { null }
-
-@Composable
-fun rememberLiquidGlassStyle(
-    tint: Color = MaterialTheme.colorScheme.surface,
-    dark: Boolean = appInDarkTheme(),
-    strong: Boolean = false,
-    blurRadius: Dp = LiquidGlassTokens.BlurRadius,
-): HazeStyle {
-    val tintColor = tint.copy(alpha = LiquidGlassTokens.tintAlpha(dark, strong))
-    val fallback = tint.copy(alpha = LiquidGlassTokens.fallbackAlpha(dark, strong))
-    return remember(tintColor, fallback, blurRadius) {
-        HazeStyle(
-            tint = HazeTint(tintColor),
-            blurRadius = blurRadius,
-            noiseFactor = 0.08f,
-            fallbackTint = HazeTint(fallback),
-        )
-    }
-}
-
-/** Glass sheen + 1dp specular rim; drawn inside the clipped shape. */
-private fun Modifier.liquidGlassPolish(shape: Shape, dark: Boolean, sheen: Boolean): Modifier {
-    val withSheen = if (sheen) {
-        background(
-            Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (dark) 0.10f else 0.22f),
-                    Color.Transparent,
-                    Color.White.copy(alpha = if (dark) 0.03f else 0.07f),
-                ),
-            ),
-            shape,
-        )
-    } else {
-        this
-    }
-    return withSheen.border(
-        width = 1.dp,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                LiquidGlassTokens.rimLight(dark),
-                Color.White.copy(alpha = if (dark) 0.07f else 0.16f),
-                LiquidGlassTokens.rimShadow(dark),
-            ),
-        ),
-        shape = shape,
-    )
-}
 
 private fun Modifier.liquidGlassPress(scale: Float): Modifier =
     graphicsLayer {
@@ -113,9 +66,8 @@ private fun Modifier.liquidGlassPress(scale: Float): Modifier =
 /**
  * A translucent Liquid Glass container for controls / cards.
  *
- * [blur] is opt-in: Haze needs the surface to be a sibling of its [hazeSource]. Cards inside a
- * scrolling page therefore use the cheap static sheen + rim (same material language) without
- * adding a second Haze layer inside the source.
+ * The generic content surfaces use Backdrop's Surface recipe over an empty CanvasBackdrop.
+ * Floating layers (main nav, import button, etc.) use a real layerBackdrop and Effects instead.
  */
 @Composable
 fun LiquidGlassSurface(
@@ -135,8 +87,6 @@ fun LiquidGlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val policy: LiquidGlassPolicy = LocalLiquidGlassPolicy.current
-    val hazeState = LocalLiquidGlassState.current
-    val useBlur = blur && policy.blurEnabled && hazeState != null
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val targetScale = if (pressed && policy.motionEnabled) 0.965f else 1f
@@ -148,15 +98,22 @@ fun LiquidGlassSurface(
         ),
         label = "liquidGlassPress",
     )
-    val style = rememberLiquidGlassStyle(tint = tint, dark = dark, strong = strong)
-    val shapeClip = Modifier.clip(shape)
-    val glass = if (useBlur) {
-        shapeClip.hazeEffect(state = hazeState!!, style = style)
-    } else {
-        shapeClip.background(
-            tint.copy(alpha = LiquidGlassTokens.tintAlpha(dark, strong)),
+    val surfaceColor = tint.copy(alpha = LiquidGlassTokens.tintAlpha(dark, strong))
+    // The in-flow cards have no separate content behind them. Use an empty CanvasBackdrop so
+    // Backdrop still supplies the same highlight/shadow material as the nav/import button,
+    // without recording the whole screen (and without the card sampling itself).
+    val backdrop = rememberCanvasBackdrop { }
+    val glassShadow = if (shadowElevation > 0.dp) {
+        Shadow(
+            radius = shadowElevation,
+            offset = DpOffset(0.dp, shadowElevation / 6f),
+            color = Color.Black.copy(alpha = if (dark) 0.42f else 0.14f),
+            alpha = 1f,
         )
+    } else {
+        null
     }
+    val glassHighlight = Highlight.Default.copy(alpha = if (dark) 0.9f else 0.65f)
     val clickModifier = if (onClick != null) {
         Modifier.clickable(
             interactionSource = interactionSource,
@@ -172,14 +129,18 @@ fun LiquidGlassSurface(
     Box(
         modifier = modifier
             .liquidGlassPress(scale)
-            .shadow(
-                elevation = shadowElevation,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.12f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.16f),
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = {
+                    vibrancy()
+                    blur(4.dp.toPx())
+                    lens(16.dp.toPx(), 32.dp.toPx())
+                },
+                shadow = { glassShadow },
+                highlight = { glassHighlight },
+                onDrawSurface = { drawRect(surfaceColor) },
             )
-            .then(glass)
-            .then(Modifier.liquidGlassPolish(shape, dark, sheen))
             .then(clickModifier)
             .padding(contentPadding),
         content = content,

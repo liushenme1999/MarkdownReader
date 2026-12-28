@@ -14,10 +14,10 @@
 - 全部 `AlertDialog` 切到统一的 `LiquidGlassAlertDialog`（连续圆角、镜面高光、描边、模糊背景）；
   搜索结果 / 书架操作按钮、搜索框、个人页数据卡与菜单卡等使用同一套玻璃 token
 - 交互：按下缩放 + 弹簧回弹、无 Material ripple；Tab 指示器滑动/拉伸；API < 31、省电模式、
-  系统动画缩放 0 时自动降级为静态玻璃/无动效；Haze backdrop blur 仅用于主导航悬浮层
+  系统动画缩放 0 时自动降级为静态玻璃/无动效；最终 62 版已改用 Backdrop（见上）
 - 新增 `LiquidGlassSurface` / `LiquidGlassIconButton` / `LiquidGlassButton` / `LiquidGlassSheet` /
-  `LiquidGlassAlertDialog` 等共享组件与 `LiquidGlassTokens`；`compileSdk` 35 → 36（Haze 传递依赖要求），
-  `targetSdk` 仍为 35；依赖 `dev.chrisbanes.haze:haze:1.7.2`
+  `LiquidGlassAlertDialog` 等共享组件与 `LiquidGlassTokens`；`compileSdk` 35 → 36，
+  `targetSdk` 仍为 35；最终 62 版依赖 `io.github.kyant0:backdrop:1.0.6` / `shapes:1.2.0`
 - 全局 Snackbar 提示（如书架「进度已是最新」）改由 `LiquidGlassSnackbarHost` 渲染：
   从黑底条换成与底栏同款的玻璃胶囊（普通/深色主题均使用主题表面色 tint，圆角 24dp、亮描边），
   并由页面底部改为页面上方（搜索栏下方、加载指示位置）出现
@@ -53,6 +53,25 @@
   头像支持「拍照 / 从相册中选择 / 取消」玻璃底部操作表（拍照走系统相机缩略图，无需新增权限）；
   昵称、签名沿用玻璃弹窗编辑。头像覆盖保存后通过 DataStore 版本号/文件时间戳刷新，
   不再需要重启页面才能看到新头像
+
+### 新增 · Backdrop 交互式玻璃底栏与全站材质升级（2026-12-28，versionCode 62）
+- 引入 **Kyant Backdrop 1.0.6**（`io.github.kyant0:backdrop` + `shapes`，Apache-2.0），
+  主导航改为 **Interactive Glass Bottom Bar**：真实背景采样 + `vibrancy / blur / lens`，
+  按压缩放（`layerBlock`，背景不缩放）、横向拖动选中胶囊、松手吸附、点按切换、
+  由外层 pager 滑动驱动选中态；适配 catalog 的 `LiquidBottomTabs` 帮助类（已记录到
+  `THIRD_PARTY_NOTICES.md`）
+- 修复交互式底栏两个状态同步问题：点击切换时立即更新展示索引；选中索引以稳定的
+  `rememberUpdatedState` provider 传入，避免外部索引变化重置 `remember(selectedTabIndex)`
+  状态而被旧的 `snapshotFlow` 漏掉
+- 书架导入「＋」按钮改用 Backdrop 的 **Surface Liquid Button** 配方（`vibrancy + blur +
+  lens + 30% 白色 surface`，56dp 圆形，与底栏同高并垂直居中）；移除 Haze、旧自绘双圈
+  gel 高光及其试验代码
+- 其余 `LiquidGlassSurface` 全部改为 Backdrop 的 Surface 材质（`CanvasBackdrop` +
+  `drawBackdrop` 的 highlight / shadow；页面内卡片不再自采样整屏）；Haze 依赖与
+  `LocalLiquidGlassState` / `hazeSource` 全部移除；弹窗保留窗口模糊，头像来源操作表
+  的「不模糊背景」例外不变
+- 回归保护：底栏显示条件、多选隐藏、横屏 rail、56dp 高度与加号对齐、外层 pager
+  跟手滑动、分页状态同步保持不变
 
 ### 修复
 - 1.5.0 体验修正（2026-12-27，versionCode 61 重新发布）：

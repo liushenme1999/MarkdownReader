@@ -11,7 +11,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,6 +60,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import space.liushenme.markdownreader.ui.components.LiquidGlassSnackbarHost
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.shapes.Capsule
+import space.liushenme.markdownreader.ui.components.MainGlassBottomBarHeight
+import space.liushenme.markdownreader.ui.components.MainGlassBottomBarVerticalPadding
 import space.liushenme.markdownreader.ui.components.ProfileStyleTopAppBar
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -78,6 +91,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -456,514 +470,545 @@ fun BookshelfScreen(
         onSelectionModeChange(selectionMode)
     }
 
-    Scaffold(
-        containerColor = shelfBg,
-        snackbarHost = {
-            LiquidGlassSnackbarHost(snackbarHostState)
-        },
-        floatingActionButton = {
-            if (!selectionMode && (books.isNotEmpty() || gitProjects.isNotEmpty())) {
-                val importDescription = stringResource(R.string.bookshelf_import_cd)
-                // Keep the tint visibly translucent so the shelf background can show through.
-                val glassStart = Color(0xFFEDE3FF).copy(alpha = 0.48f)
-                val glassEnd = Color(0xFFB99AEF).copy(alpha = 0.30f)
-                Box(
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(CircleShape)
-                        .background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(glassStart, glassEnd),
-                            ),
-                            shape = CircleShape,
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = Color.White.copy(alpha = 0.52f),
-                            shape = CircleShape,
-                        )
-                        .clickable(role = Role.Button, onClick = { openImportChooser() }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = importDescription,
-                        tint = Color(0xFF5E438C),
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-            }
-        },
-        topBar = {
-            ShelfStyleTopBarBackground(shelfBg) {
-                if (selectionMode) {
-                    ProfileStyleTopAppBar(
-                        title = stringResource(R.string.bookshelf_selected_count, selectionCount),
-                        navigationIcon = {
-                            LiquidGlassIconButton(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.bookshelf_exit_management_cd),
-                                onClick = { exitSelection() },
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                        },
-                        actions = {
-                            TextButton(
-                                onClick = { toggleSelectAllVisible() },
-                                enabled = shelfItems.isNotEmpty(),
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (allVisibleSelected) {
-                                            R.string.bookshelf_deselect_all
-                                        } else {
-                                            R.string.bookshelf_select_all
-                                        },
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ShelfGroupTabs(
-                            tabs = visibleTabs,
-                            selectedGroup = pagerSelectedGroup,
-                            onSelect = onSelectedGroupChange,
-                            modifier = Modifier.weight(1f),
-                        )
-                        LiquidGlassIconButton(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.bookshelf_search_cd),
-                            onClick = {
-                                navController.navigate(AppRoutes.BOOKSHELF_SEARCH)
-                            },
-                        )
-                        Box {
-                            LiquidGlassIconButton(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.bookshelf_more_cd),
-                                onClick = { moreMenuExpanded = true },
-                            )
-                            DropdownMenu(
-                                expanded = moreMenuExpanded,
-                                onDismissRequest = { moreMenuExpanded = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.bookshelf_menu_local_import))
-                                    },
-                                    onClick = {
-                                        moreMenuExpanded = false
-                                        filePickerLauncher.launch(BookImportSupport.importMimeTypes)
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.InsertDriveFile,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.bookshelf_menu_url_import))
-                                    },
-                                    onClick = {
-                                        moreMenuExpanded = false
-                                        showUrlImportDialog = true
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Link, contentDescription = null)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.bookshelf_menu_github_import))
-                                    },
-                                    onClick = {
-                                        moreMenuExpanded = false
-                                        showGitHubImportDialog = true
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Code, contentDescription = null)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.bookshelf_menu_manage))
-                                    },
-                                    onClick = {
-                                        moreMenuExpanded = false
-                                        selectionMode = true
-                                        selectedIds = emptySet()
-                                        selectedProjectIds = emptySet()
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Edit, contentDescription = null)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.bookshelf_menu_layout))
-                                    },
-                                    onClick = {
-                                        moreMenuExpanded = false
-                                        navController.navigate(AppRoutes.BOOKSHELF_LAYOUT)
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Default.DashboardCustomize,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(stringResource(R.string.bookshelf_menu_group_manage))
-                                    },
-                                    onClick = {
-                                        moreMenuExpanded = false
-                                        navController.navigate(AppRoutes.BOOKSHELF_GROUPS)
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Default.FolderSpecial,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    ) { paddingValues ->
-        val contentPadding = PaddingValues(
-            start = 0.dp,
-            top = paddingValues.calculateTopPadding(),
-            end = 0.dp,
-            bottom = if (managementVisible) 0.dp else paddingValues.calculateBottomPadding(),
-        )
-        Box(
+    // Kyant Backdrop: record the actual bookshelf content and draw the Surface Liquid
+    // Button over it with vibrancy + blur + lens + a 30% white surface.
+    val backdrop = rememberLayerBackdrop {
+        drawRect(shelfBg)
+        drawContent()
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
             modifier = Modifier
                 .fillMaxSize()
-                .background(shelfBg)
-                .then(profileDragModifier)
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(groupNestedScroll),
-                userScrollEnabled = !selectionMode,
-                // 不让分组 pager 的 overscroll 吃掉最右页剩下的横向 delta：
-                // 只有去掉它，继续向左的余量才能通过上面的 nestedScroll gate 交给「我的」。
-                overscrollEffect = null,
-                beyondViewportPageCount = 1,
-                key = { page -> visibleTabs.getOrNull(page)?.id ?: -1L },
-            ) { page ->
-                val pageGroup = visibleTabs.getOrNull(page)?.filterKey
-                val pageShelfItems = remember(books, gitProjects, pageGroup) {
-                    shelfItemsForGroup(books, gitProjects, pageGroup)
-                }
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = {
-                        if (!selectionMode) viewModel.syncProgressWithCloud()
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding),
-                ) {
-                    if (books.isEmpty() && gitProjects.isEmpty() && localImportJobs.isEmpty()) {
-                        // 空态也要可滚动，否则 PullToRefreshBox 收不到下拉手势
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            item(key = "empty_bookshelf") {
-                                EmptyBookshelf(
-                                    onImportClick = { openImportChooser() },
-                                    modifier = Modifier.fillParentMaxSize(),
+                .layerBackdrop(backdrop),
+            containerColor = shelfBg,
+            snackbarHost = {
+                LiquidGlassSnackbarHost(snackbarHostState)
+            },
+            topBar = {
+                ShelfStyleTopBarBackground(shelfBg) {
+                    if (selectionMode) {
+                        ProfileStyleTopAppBar(
+                            title = stringResource(R.string.bookshelf_selected_count, selectionCount),
+                            navigationIcon = {
+                                LiquidGlassIconButton(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.bookshelf_exit_management_cd),
+                                    onClick = { exitSelection() },
+                                    modifier = Modifier.padding(start = 8.dp),
                                 )
-                            }
-                        }
-                    } else {
-                        fun onBookClick(book: BookEntity, selected: Boolean) {
-                            if (selectionMode) {
-                                selectedIds =
-                                    if (selected) selectedIds - book.id else selectedIds + book.id
-                            } else {
-                                navController.navigate(AppRoutes.reader(book.id))
-                            }
-                        }
-
-                        fun onBookLongClick(book: BookEntity) {
-                            if (!selectionMode) {
-                                selectionMode = true
-                                selectedIds = setOf(book.id)
-                            } else {
-                                selectedIds =
-                                    if (book.id in selectedIds) selectedIds - book.id
-                                    else selectedIds + book.id
-                            }
-                        }
-
-                        fun onProjectClick(project: GitProjectEntity, selected: Boolean) {
-                            if (selectionMode) {
-                                selectedProjectIds =
-                                    if (selected) {
-                                        selectedProjectIds - project.id
-                                    } else {
-                                        selectedProjectIds + project.id
-                                    }
-                            } else {
-                                navController.navigate(AppRoutes.project(project.id))
-                            }
-                        }
-
-                        fun onProjectLongClick(project: GitProjectEntity) {
-                            if (!selectionMode) {
-                                selectionMode = true
-                                selectedProjectIds = setOf(project.id)
-                                selectedIds = emptySet()
-                            } else {
-                                selectedProjectIds =
-                                    if (project.id in selectedProjectIds) {
-                                        selectedProjectIds - project.id
-                                    } else {
-                                        selectedProjectIds + project.id
-                                    }
-                            }
-                        }
-
-                        when (layoutMode) {
-                            BookshelfLayoutMode.List -> {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 12.dp,
-                                        bottom = gridBottomPadding,
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                            },
+                            actions = {
+                                TextButton(
+                                    onClick = { toggleSelectAllVisible() },
+                                    enabled = shelfItems.isNotEmpty(),
                                 ) {
-                                    if (pageShelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
-                                        item(key = "group_empty_hint") {
-                                            BookshelfGroupEmptyHint()
-                                        }
-                                    }
-                                    if (!selectionMode) {
-                                        items(
-                                            items = localImportJobs,
-                                            key = { "import_job_${it.jobId}" },
-                                        ) { job ->
-                                            ImportingListCard(
-                                                job = job,
-                                                onClick = { viewModel.notifyImportInProgress() },
-                                            )
-                                        }
-                                    }
-                                    items(
-                                        items = pageShelfItems,
-                                        key = { it.sortKey },
-                                    ) { item ->
-                                        when (item) {
-                                            is ShelfCardItem.Project -> {
-                                                val project = item.entity
-                                                val selected = project.id in selectedProjectIds
-                                                val parsed = GitHubRepoUrlParser.parse(
-                                                    project.remoteUrl,
-                                                )
-                                                GitProjectListCard(
-                                                    repoName = parsed?.repo
-                                                        ?: project.title,
-                                                    owner = parsed?.owner.orEmpty(),
-                                                    selected = selected,
-                                                    selectionMode = selectionMode,
-                                                    isPinned = project.isPinned,
-                                                    isFavorite = project.isFavorite,
-                                                    hasRemoteUpdate = project.hasRemoteUpdate,
-                                                    isPulling = project.id in pullingProjectIds,
-                                                    onClick = { onProjectClick(project, selected) },
-                                                    onLongClick = { onProjectLongClick(project) },
-                                                )
-                                            }
-                                            is ShelfCardItem.Book -> {
-                                                val book = item.entity
-                                                val selected = book.id in selectedIds
-                                                BookSearchResultCard(
-                                                    book = book,
-                                                    coverImageCache = coverImageCache,
-                                                    selected = selected,
-                                                    selectionMode = selectionMode,
-                                                    hasRemoteUpdate = book.gitProjectId
-                                                        ?.let { gitUpdateByProjectId[it] } == true,
-                                                    onClick = { onBookClick(book, selected) },
-                                                    onLongClick = { onBookLongClick(book) },
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            BookshelfLayoutMode.Grid -> {
-                                LazyVerticalGrid(
-                                    columns = if (portraitWindow) {
-                                        GridCells.Fixed(gridColumns)
-                                    } else {
-                                        GridCells.Adaptive(
-                                            minSize = when (gridColumns) {
-                                                2 -> 220.dp
-                                                3 -> 180.dp
-                                                4 -> 144.dp
-                                                else -> 120.dp
+                                    Text(
+                                        stringResource(
+                                            if (allVisibleSelected) {
+                                                R.string.bookshelf_deselect_all
+                                            } else {
+                                                R.string.bookshelf_select_all
                                             },
-                                        )
-                                    },
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 12.dp,
-                                        bottom = gridBottomPadding,
-                                    ),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                ) {
-                                    if (pageShelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
-                                        item(
-                                            key = "group_empty_hint",
-                                            span = { GridItemSpan(maxLineSpan) },
-                                        ) {
-                                            BookshelfGroupEmptyHint()
-                                        }
-                                    }
-                                    if (!selectionMode) {
-                                        items(
-                                            items = localImportJobs,
-                                            key = { "import_job_${it.jobId}" },
-                                        ) { job ->
-                                            ImportingBookCard(
-                                                job = job,
-                                                onClick = { viewModel.notifyImportInProgress() },
-                                            )
-                                        }
-                                    }
-                                    items(
-                                        items = pageShelfItems,
-                                        key = { it.sortKey },
-                                    ) { item ->
-                                        when (item) {
-                                            is ShelfCardItem.Project -> {
-                                                val project = item.entity
-                                                val selected = project.id in selectedProjectIds
-                                                val parsed = GitHubRepoUrlParser.parse(
-                                                    project.remoteUrl,
-                                                )
-                                                GitProjectCard(
-                                                    repoName = parsed?.repo
-                                                        ?: project.title,
-                                                    owner = parsed?.owner.orEmpty(),
-                                                    selected = selected,
-                                                    selectionMode = selectionMode,
-                                                    isPinned = project.isPinned,
-                                                    isFavorite = project.isFavorite,
-                                                    hasRemoteUpdate = project.hasRemoteUpdate,
-                                                    isPulling = project.id in pullingProjectIds,
-                                                    onClick = { onProjectClick(project, selected) },
-                                                    onLongClick = { onProjectLongClick(project) },
-                                                )
-                                            }
-                                            is ShelfCardItem.Book -> {
-                                                val book = item.entity
-                                                val selected = book.id in selectedIds
-                                                BookCard(
-                                                    book = book,
-                                                    selected = selected,
-                                                    selectionMode = selectionMode,
-                                                    coverImageCache = coverImageCache,
-                                                    hasRemoteUpdate = book.gitProjectId
-                                                        ?.let { gitUpdateByProjectId[it] } == true,
-                                                    onClick = { onBookClick(book, selected) },
-                                                    onLongClick = { onBookLongClick(book) },
-                                                )
-                                            }
-                                        }
-                                    }
+                                        ),
+                                    )
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (managementVisible) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LiquidGlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(32.dp),
-                        strong = true,
-                        shadowElevation = 16.dp,
-                    ) {
+                            },
+                        )
+                    } else {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            ManagementBarButton(
-                                icon = Icons.Default.DeleteOutline,
-                                label = stringResource(R.string.bookshelf_action_remove),
-                                onClick = { showRemoveConfirm = true }
+                            ShelfGroupTabs(
+                                tabs = visibleTabs,
+                                selectedGroup = pagerSelectedGroup,
+                                onSelect = onSelectedGroupChange,
+                                modifier = Modifier.weight(1f),
                             )
-                            ManagementBarButton(
-                                icon = Icons.Default.PushPin,
-                                label = stringResource(R.string.bookshelf_action_pin),
+                            LiquidGlassIconButton(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.bookshelf_search_cd),
                                 onClick = {
-                                    viewModel.togglePinForSelection(selectedIds, selectedProjectIds)
-                                }
+                                    navController.navigate(AppRoutes.BOOKSHELF_SEARCH)
+                                },
                             )
-                            ManagementBarButton(
-                                icon = Icons.Default.FavoriteBorder,
-                                label = stringResource(R.string.bookshelf_action_favorite),
-                                onClick = {
-                                    viewModel.toggleFavoriteForSelection(
-                                        selectedIds,
-                                        selectedProjectIds,
+                            Box {
+                                LiquidGlassIconButton(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(R.string.bookshelf_more_cd),
+                                    onClick = { moreMenuExpanded = true },
+                                )
+                                DropdownMenu(
+                                    expanded = moreMenuExpanded,
+                                    onDismissRequest = { moreMenuExpanded = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.bookshelf_menu_local_import))
+                                        },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            filePickerLauncher.launch(BookImportSupport.importMimeTypes)
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.AutoMirrored.Filled.InsertDriveFile,
+                                                contentDescription = null,
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.bookshelf_menu_url_import))
+                                        },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            showUrlImportDialog = true
+                                        },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.Link, contentDescription = null)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.bookshelf_menu_github_import))
+                                        },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            showGitHubImportDialog = true
+                                        },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.Code, contentDescription = null)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.bookshelf_menu_manage))
+                                        },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            selectionMode = true
+                                            selectedIds = emptySet()
+                                            selectedProjectIds = emptySet()
+                                        },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.Edit, contentDescription = null)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.bookshelf_menu_layout))
+                                        },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            navController.navigate(AppRoutes.BOOKSHELF_LAYOUT)
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.DashboardCustomize,
+                                                contentDescription = null,
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.bookshelf_menu_group_manage))
+                                        },
+                                        onClick = {
+                                            moreMenuExpanded = false
+                                            navController.navigate(AppRoutes.BOOKSHELF_GROUPS)
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.FolderSpecial,
+                                                contentDescription = null,
+                                            )
+                                        },
                                     )
                                 }
-                            )
-                            ManagementBarButton(
-                                icon = Icons.Default.FolderSpecial,
-                                label = stringResource(R.string.bookshelf_action_group),
-                                onClick = {
-                                    val selectedBooks = books.filter { it.id in selectedIds }
-                                    val selectedProjects =
-                                        gitProjects.filter { it.id in selectedProjectIds }
-                                    val groups = (
-                                        selectedBooks.map { it.shelfGroup } +
-                                            selectedProjects.map { it.shelfGroup }
-                                        ).distinct()
-                                    groupInput = groups.singleOrNull().orEmpty()
-                                    showGroupDialog = true
-                                }
-                            )
+                            }
                         }
                     }
                 }
+            }
+        ) { paddingValues ->
+            val contentPadding = PaddingValues(
+                start = 0.dp,
+                top = paddingValues.calculateTopPadding(),
+                end = 0.dp,
+                bottom = if (managementVisible) 0.dp else paddingValues.calculateBottomPadding(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(shelfBg)
+                    .then(profileDragModifier)
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(groupNestedScroll),
+                    userScrollEnabled = !selectionMode,
+                    // 不让分组 pager 的 overscroll 吃掉最右页剩下的横向 delta：
+                    // 只有去掉它，继续向左的余量才能通过上面的 nestedScroll gate 交给「我的」。
+                    overscrollEffect = null,
+                    beyondViewportPageCount = 1,
+                    key = { page -> visibleTabs.getOrNull(page)?.id ?: -1L },
+                ) { page ->
+                    val pageGroup = visibleTabs.getOrNull(page)?.filterKey
+                    val pageShelfItems = remember(books, gitProjects, pageGroup) {
+                        shelfItemsForGroup(books, gitProjects, pageGroup)
+                    }
+                    PullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = {
+                            if (!selectionMode) viewModel.syncProgressWithCloud()
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding),
+                    ) {
+                        if (books.isEmpty() && gitProjects.isEmpty() && localImportJobs.isEmpty()) {
+                            // 空态也要可滚动，否则 PullToRefreshBox 收不到下拉手势
+                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                item(key = "empty_bookshelf") {
+                                    EmptyBookshelf(
+                                        onImportClick = { openImportChooser() },
+                                        modifier = Modifier.fillParentMaxSize(),
+                                    )
+                                }
+                            }
+                        } else {
+                            fun onBookClick(book: BookEntity, selected: Boolean) {
+                                if (selectionMode) {
+                                    selectedIds =
+                                        if (selected) selectedIds - book.id else selectedIds + book.id
+                                } else {
+                                    navController.navigate(AppRoutes.reader(book.id))
+                                }
+                            }
+
+                            fun onBookLongClick(book: BookEntity) {
+                                if (!selectionMode) {
+                                    selectionMode = true
+                                    selectedIds = setOf(book.id)
+                                } else {
+                                    selectedIds =
+                                        if (book.id in selectedIds) selectedIds - book.id
+                                        else selectedIds + book.id
+                                }
+                            }
+
+                            fun onProjectClick(project: GitProjectEntity, selected: Boolean) {
+                                if (selectionMode) {
+                                    selectedProjectIds =
+                                        if (selected) {
+                                            selectedProjectIds - project.id
+                                        } else {
+                                            selectedProjectIds + project.id
+                                        }
+                                } else {
+                                    navController.navigate(AppRoutes.project(project.id))
+                                }
+                            }
+
+                            fun onProjectLongClick(project: GitProjectEntity) {
+                                if (!selectionMode) {
+                                    selectionMode = true
+                                    selectedProjectIds = setOf(project.id)
+                                    selectedIds = emptySet()
+                                } else {
+                                    selectedProjectIds =
+                                        if (project.id in selectedProjectIds) {
+                                            selectedProjectIds - project.id
+                                        } else {
+                                            selectedProjectIds + project.id
+                                        }
+                                }
+                            }
+
+                            when (layoutMode) {
+                                BookshelfLayoutMode.List -> {
+                                    LazyColumn(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            top = 12.dp,
+                                            bottom = gridBottomPadding,
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        if (pageShelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
+                                            item(key = "group_empty_hint") {
+                                                BookshelfGroupEmptyHint()
+                                            }
+                                        }
+                                        if (!selectionMode) {
+                                            items(
+                                                items = localImportJobs,
+                                                key = { "import_job_${it.jobId}" },
+                                            ) { job ->
+                                                ImportingListCard(
+                                                    job = job,
+                                                    onClick = { viewModel.notifyImportInProgress() },
+                                                )
+                                            }
+                                        }
+                                        items(
+                                            items = pageShelfItems,
+                                            key = { it.sortKey },
+                                        ) { item ->
+                                            when (item) {
+                                                is ShelfCardItem.Project -> {
+                                                    val project = item.entity
+                                                    val selected = project.id in selectedProjectIds
+                                                    val parsed = GitHubRepoUrlParser.parse(
+                                                        project.remoteUrl,
+                                                    )
+                                                    GitProjectListCard(
+                                                        repoName = parsed?.repo
+                                                            ?: project.title,
+                                                        owner = parsed?.owner.orEmpty(),
+                                                        selected = selected,
+                                                        selectionMode = selectionMode,
+                                                        isPinned = project.isPinned,
+                                                        isFavorite = project.isFavorite,
+                                                        hasRemoteUpdate = project.hasRemoteUpdate,
+                                                        isPulling = project.id in pullingProjectIds,
+                                                        onClick = { onProjectClick(project, selected) },
+                                                        onLongClick = { onProjectLongClick(project) },
+                                                    )
+                                                }
+                                                is ShelfCardItem.Book -> {
+                                                    val book = item.entity
+                                                    val selected = book.id in selectedIds
+                                                    BookSearchResultCard(
+                                                        book = book,
+                                                        coverImageCache = coverImageCache,
+                                                        selected = selected,
+                                                        selectionMode = selectionMode,
+                                                        hasRemoteUpdate = book.gitProjectId
+                                                            ?.let { gitUpdateByProjectId[it] } == true,
+                                                        onClick = { onBookClick(book, selected) },
+                                                        onLongClick = { onBookLongClick(book) },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                BookshelfLayoutMode.Grid -> {
+                                    LazyVerticalGrid(
+                                        columns = if (portraitWindow) {
+                                            GridCells.Fixed(gridColumns)
+                                        } else {
+                                            GridCells.Adaptive(
+                                                minSize = when (gridColumns) {
+                                                    2 -> 220.dp
+                                                    3 -> 180.dp
+                                                    4 -> 144.dp
+                                                    else -> 120.dp
+                                                },
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            top = 12.dp,
+                                            bottom = gridBottomPadding,
+                                        ),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        if (pageShelfItems.isEmpty() && localImportJobs.isEmpty() && !selectionMode) {
+                                            item(
+                                                key = "group_empty_hint",
+                                                span = { GridItemSpan(maxLineSpan) },
+                                            ) {
+                                                BookshelfGroupEmptyHint()
+                                            }
+                                        }
+                                        if (!selectionMode) {
+                                            items(
+                                                items = localImportJobs,
+                                                key = { "import_job_${it.jobId}" },
+                                            ) { job ->
+                                                ImportingBookCard(
+                                                    job = job,
+                                                    onClick = { viewModel.notifyImportInProgress() },
+                                                )
+                                            }
+                                        }
+                                        items(
+                                            items = pageShelfItems,
+                                            key = { it.sortKey },
+                                        ) { item ->
+                                            when (item) {
+                                                is ShelfCardItem.Project -> {
+                                                    val project = item.entity
+                                                    val selected = project.id in selectedProjectIds
+                                                    val parsed = GitHubRepoUrlParser.parse(
+                                                        project.remoteUrl,
+                                                    )
+                                                    GitProjectCard(
+                                                        repoName = parsed?.repo
+                                                            ?: project.title,
+                                                        owner = parsed?.owner.orEmpty(),
+                                                        selected = selected,
+                                                        selectionMode = selectionMode,
+                                                        isPinned = project.isPinned,
+                                                        isFavorite = project.isFavorite,
+                                                        hasRemoteUpdate = project.hasRemoteUpdate,
+                                                        isPulling = project.id in pullingProjectIds,
+                                                        onClick = { onProjectClick(project, selected) },
+                                                        onLongClick = { onProjectLongClick(project) },
+                                                    )
+                                                }
+                                                is ShelfCardItem.Book -> {
+                                                    val book = item.entity
+                                                    val selected = book.id in selectedIds
+                                                    BookCard(
+                                                        book = book,
+                                                        selected = selected,
+                                                        selectionMode = selectionMode,
+                                                        coverImageCache = coverImageCache,
+                                                        hasRemoteUpdate = book.gitProjectId
+                                                            ?.let { gitUpdateByProjectId[it] } == true,
+                                                        onClick = { onBookClick(book, selected) },
+                                                        onLongClick = { onBookLongClick(book) },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (managementVisible) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LiquidGlassSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(32.dp),
+                            strong = true,
+                            shadowElevation = 16.dp,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ManagementBarButton(
+                                    icon = Icons.Default.DeleteOutline,
+                                    label = stringResource(R.string.bookshelf_action_remove),
+                                    onClick = { showRemoveConfirm = true }
+                                )
+                                ManagementBarButton(
+                                    icon = Icons.Default.PushPin,
+                                    label = stringResource(R.string.bookshelf_action_pin),
+                                    onClick = {
+                                        viewModel.togglePinForSelection(selectedIds, selectedProjectIds)
+                                    }
+                                )
+                                ManagementBarButton(
+                                    icon = Icons.Default.FavoriteBorder,
+                                    label = stringResource(R.string.bookshelf_action_favorite),
+                                    onClick = {
+                                        viewModel.toggleFavoriteForSelection(
+                                            selectedIds,
+                                            selectedProjectIds,
+                                        )
+                                    }
+                                )
+                                ManagementBarButton(
+                                    icon = Icons.Default.FolderSpecial,
+                                    label = stringResource(R.string.bookshelf_action_group),
+                                    onClick = {
+                                        val selectedBooks = books.filter { it.id in selectedIds }
+                                        val selectedProjects =
+                                            gitProjects.filter { it.id in selectedProjectIds }
+                                        val groups = (
+                                            selectedBooks.map { it.shelfGroup } +
+                                                selectedProjects.map { it.shelfGroup }
+                                            ).distinct()
+                                        groupInput = groups.singleOrNull().orEmpty()
+                                        showGroupDialog = true
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+            }
+        }
+        if (!selectionMode && (books.isNotEmpty() || gitProjects.isNotEmpty())) {
+            val importDescription = stringResource(R.string.bookshelf_import_cd)
+            val interactionSource = remember { MutableInteractionSource() }
+            val pressed by interactionSource.collectIsPressedAsState()
+            val scale by animateFloatAsState(
+                targetValue = if (pressed) 0.94f else 1f,
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = 650f),
+                label = "importButtonScale",
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(
+                        end = 16.dp,
+                        bottom = MainGlassBottomBarVerticalPadding,
+                    )
+                    .size(MainGlassBottomBarHeight)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            // Same recipe as the catalog's Surface Liquid Button:
+                            // vibrancy + 2dp blur + lens(12dp, 24dp) + 30% white surface.
+                            vibrancy()
+                            blur(2.dp.toPx())
+                            lens(12.dp.toPx(), 24.dp.toPx())
+                        },
+                        onDrawSurface = {
+                            drawRect(Color.White.copy(alpha = 0.30f))
+                        },
+                    )
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { openImportChooser() },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = importDescription,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(30.dp),
+                )
             }
         }
     }

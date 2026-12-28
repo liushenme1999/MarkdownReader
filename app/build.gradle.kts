@@ -44,7 +44,7 @@ android {
         applicationId = "space.liushenme.markdownreader"
         minSdk = 24
         targetSdk = 35
-        versionCode = 61
+        versionCode = 62
         versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -269,7 +269,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
 
-    implementation(libs.haze)
+    implementation(libs.backdrop)
+    implementation(libs.kyant.shapes)
 
     implementation(libs.androidx.navigation.compose)
 

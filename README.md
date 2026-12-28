@@ -8,7 +8,7 @@
 | **包名** | `space.liushenme.markdownreader` |
 | **最低系统** | Android 7.0 (API 24) |
 | **目标 SDK** | 35 |
-| **当前版本** | 1.5.0 (versionCode 61) |
+| **当前版本** | 1.5.0 (versionCode 62) |
 | **仓库** | [github.com/liukejun1999/MarkdownReader](https://github.com/liushenme1999/MarkdownReader) |
 
 ## 安装包下载
@@ -95,7 +95,7 @@
 
 ### 界面与交互（1.5.0）
 
-- **Liquid Glass 视觉**：底部导航、阅读工具栏、弹层、对话框与卡片使用统一的悬浮玻璃设计；
+- **Backdrop 液态玻璃**：底部导航使用可按下放大、按住拖动选中胶囊的交互式玻璃底栏；阅读工具栏、弹层、对话框与卡片统一使用 Kyant Backdrop 的玻璃材质；
   按压缩放与弹簧过渡，支持深色主题、API < 31 / 省电 / 关闭动画缩放时的静态降级
 - **跟手横向滑动**：书架分组间、书架 ↔「我的」整页跟随手指推入推出；顶部标签与底部导航
   的选中态实时跟随，分组选择保留上次停留位置
