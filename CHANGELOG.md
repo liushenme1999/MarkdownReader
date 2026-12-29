@@ -74,6 +74,18 @@
   跟手滑动、分页状态同步保持不变
 
 ### 修复
+- 1.5.0 体验修正（2026-12-29，versionCode 63 重新发布）：
+  - **消息通知位置**：`LiquidGlassSnackbarHost` 顶部留白 124 → 56dp，外层垂直 padding 8 → 4dp，
+    Snackbar 胶囊紧贴顶部标题栏下方，不再遮住标题栏
+  - **页面左右滑动卡顿 / 卡住优化**：页面滑动触发的底栏选中变化改用轻量的
+    `DampedDragAnimation.updateValue`，只移动胶囊位置，不再顺带触发整条底栏的按压缩放 +
+    透镜高光动画；只有用户真正按住底栏时才执行按压动效
+  - 去掉页面内普通 `LiquidGlassSurface`（空 `CanvasBackdrop`）上无效的
+    `vibrancy / blur / lens` 处理，减少每张卡片每帧的 GPU 开销
+  - 修复外部 pager 引起 `selectedIndex` 变化时重复调用导航 `onClick` 抢写
+    `showProfilePage` 的竞争；只有拖动底栏松手 / 点按标签才触发导航选择
+  - 同路径滚动采样：Janky frames 1.92% → 0.47%，99th 帧耗时 16 → 13ms；书架↔我的双向滑动、
+    底栏点击 / 拖动 / 外部 pager 同步回归通过
 - 1.5.0 体验修正（2026-12-27，versionCode 61 重新发布）：
   - 头像来源操作表改为轻量样式：不应用窗口背景模糊（只保留 10% scrim 与卡片阴影），
     去掉拖拽条；「拍照 / 从相册中选择」合并为一张玻璃卡片，「取消」单独一枚，

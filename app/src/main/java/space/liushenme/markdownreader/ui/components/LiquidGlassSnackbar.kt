@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -29,6 +30,11 @@ import androidx.compose.ui.unit.dp
 fun LiquidGlassSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    /**
+     * The Scaffold's snackbar slot starts at the app-content top (below the status bar), not
+     * below its top bar. Reserve the 52–56dp title bar plus a small visual gap.
+     */
+    topPadding: Dp = 56.dp,
 ) {
     // Scaffold's snackbar slot is bottom-anchored. Making the host fill the page and aligning
     // the glass pill to the top places messages where in-page loading indicators live.
@@ -36,9 +42,9 @@ fun LiquidGlassSnackbarHost(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // Scaffold's snackbar slot has already consumed the status-bar inset (measured
-                // from the top of the screen), so reserve a fixed header allowance here.
-                .padding(top = 124.dp),
+                // Scaffold's snackbar slot starts below its top bar; a small gap puts the
+                // message right under the title bar instead of floating far down the page.
+                .padding(top = topPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             LiquidGlassSnackbar(data)
@@ -52,7 +58,9 @@ private fun LiquidGlassSnackbar(data: SnackbarData) {
     // 胶囊按内容自适应宽度：短提示不要拉成整屏，长提示最多占 560dp 并自动换行。
     LiquidGlassSurface(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            // Keep only a hairline gap below the top bar; the 56dp host offset already
+            // accounts for the 52dp title bar.
+            .padding(horizontal = 16.dp, vertical = 4.dp)
             .widthIn(max = 560.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(24.dp),

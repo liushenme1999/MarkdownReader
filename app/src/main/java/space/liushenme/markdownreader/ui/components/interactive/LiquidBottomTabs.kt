@@ -112,7 +112,14 @@ fun LiquidBottomTabs(
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     currentIndex = targetIndex
-                    animateToValue(targetIndex.toFloat())
+                    // Move the lens without the extra press animation: the finger is already
+                    // driving pressProgress during this drag.
+                    updateValue(targetIndex.toFloat())
+                    // Only a bar drag is an explicit tab selection. External changes from the
+                    // page pager must animate the lens but must NOT call the nav click handler:
+                    // writing showProfilePage mid-swipe would restart the outer pager's
+                    // LaunchedEffect and could leave the bar/page states out of sync.
+                    onTabSelected(targetIndex)
                     animationScope.launch {
                         offsetAnimation.animateTo(
                             0f,
@@ -141,8 +148,13 @@ fun LiquidBottomTabs(
             snapshotFlow { currentIndex }
                 .drop(1)
                 .collectLatest { index ->
-                    dampedDragAnimation.animateToValue(index.toFloat())
-                    onTabSelected(index)
+                    // External (pager-driven) selectedIndex changes animate only the lens
+                    // position. Do not run the press-scale/lens-glow animation here: a page
+                    // swipe is not a touch on the bar, and that extra animation competes with
+                    // the pager frame budget. Explicit tab clicks are handled by
+                    // LiquidBottomTab.onClick; bar drags call onTabSelected once from
+                    // onDragStopped above.
+                    dampedDragAnimation.updateValue(index.toFloat())
                 }
         }
 

@@ -35,9 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import androidx.compose.ui.unit.DpOffset
@@ -132,11 +129,10 @@ fun LiquidGlassSurface(
             .drawBackdrop(
                 backdrop = backdrop,
                 shape = { shape },
-                effects = {
-                    vibrancy()
-                    blur(4.dp.toPx())
-                    lens(16.dp.toPx(), 32.dp.toPx())
-                },
+                // This generic in-flow surface uses an empty CanvasBackdrop, so these
+                // effects would sample transparent pixels and produce no visual result.
+                // Skipping them cuts a RuntimeShader pass per card/button during pager swipes.
+                effects = {},
                 shadow = { glassShadow },
                 highlight = { glassHighlight },
                 onDrawSurface = { drawRect(surfaceColor) },
